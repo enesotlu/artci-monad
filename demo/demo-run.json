@@ -1,0 +1,176 @@
+{
+  "site": "https://artci-monad.vercel.app",
+  "recordedAt": "2026-12-19T12:45:33.461Z",
+  "targetCell": "852d1143fffffff",
+  "targetSec": 88,
+  "apiResponses": [
+    {
+      "at": "2026-12-19T12:43:34.545Z",
+      "route": "/api/demo/buy-and-frontrun",
+      "body": {
+        "ok": false,
+        "error": "Missing or invalid parameters.\nDouble check you have provided the correct parameters."
+      }
+    },
+    {
+      "at": "2026-12-19T12:43:37.919Z",
+      "route": "/api/demo/buy-and-frontrun",
+      "body": {
+        "ok": true,
+        "action": "buy",
+        "tx": {
+          "label": "buyPolicy 852d1143fffffff",
+          "hash": "0xc1309cd192551fad079fb6e5850d0968c446f49ac71fdadf842226e39c213070",
+          "status": "success",
+          "blockNumber": "89511634",
+          "gasUsed": 211397,
+          "gasEstimate": 201330,
+          "latencyMs": 178,
+          "method": "eth_sendRawTransaction+receipt",
+          "explorerUrl": "https://testnet.monadvision.com/tx/0xc1309cd192551fad079fb6e5850d0968c446f49ac71fdadf842226e39c213070"
+        },
+        "holder": "0x60444787aE69EA3f97B69Be476461c710bc83A2C",
+        "citizen": "DEMO-KYS-0001",
+        "identityHash": "0xbd75daface1c548702cd4d5c19e138e3e6cf83f67fef2c57db005e90ba26681f",
+        "premiumMon": "0.01",
+        "policyIndex": 0,
+        "payoutMon": "0.05",
+        "multiplier": 5
+      }
+    },
+    {
+      "at": "2026-12-19T12:43:42.220Z",
+      "route": "/api/demo/buy-and-frontrun",
+      "body": {
+        "ok": false,
+        "error": "Missing or invalid parameters.\nDouble check you have provided the correct parameters."
+      }
+    },
+    {
+      "at": "2026-12-19T12:43:46.185Z",
+      "route": "/api/demo/buy-and-frontrun",
+      "body": {
+        "ok": true,
+        "action": "sybil",
+        "tx": {
+          "label": "sybil buyPolicyFor 852d1143fffffff",
+          "hash": "0x47b9666387692c703aa04f382fb73271e1cb73b76d4029960ca4d3296e2e7573",
+          "status": "reverted",
+          "blockNumber": "89511661",
+          "gasUsed": 150000,
+          "gasEstimate": null,
+          "latencyMs": 576,
+          "method": "eth_sendRawTransaction+receipt",
+          "explorerUrl": "https://testnet.monadvision.com/tx/0x47b9666387692c703aa04f382fb73271e1cb73b76d4029960ca4d3296e2e7573",
+          "revertReason": "IdentityCapExceeded(0xbd75daface1c548702cd4d5c19e138e3e6cf83f67fef2c57db005e90ba26681f, 255000000000000000, 250000000000000000)"
+        },
+        "reason": "IdentityCapExceeded(0xbd75daface1c548702cd4d5c19e138e3e6cf83f67fef2c57db005e90ba26681f, 255000000000000000, 250000000000000000)",
+        "citizen": "DEMO-KYS-0001",
+        "identityHash": "0xbd75daface1c548702cd4d5c19e138e3e6cf83f67fef2c57db005e90ba26681f",
+        "secondWallet": "0x000000000000000000000000000000000000a2c1",
+        "attemptedPremiumMon": "0.041",
+        "attemptedCoverMon": "0.205",
+        "identityExposureMon": "0.05",
+        "capMon": "0.25"
+      }
+    },
+    {
+      "at": "2026-12-19T12:43:51.284Z",
+      "route": "/api/oracle/pwave",
+      "body": {
+        "ok": true,
+        "tx": {
+          "label": "reportPWaveFreeze 852d1143fffffff",
+          "hash": "0xbe214df1c78d471dcfbf269af7c3cea29634ab0fe2e1817359efe50f79b1437a",
+          "status": "success",
+          "blockNumber": "89511678",
+          "gasUsed": 89958,
+          "gasEstimate": 85674,
+          "latencyMs": 507,
+          "method": "eth_sendRawTransaction+receipt",
+          "explorerUrl": "https://testnet.monadvision.com/tx/0xbe214df1c78d471dcfbf269af7c3cea29634ab0fe2e1817359efe50f79b1437a"
+        },
+        "eventId": "1797684230409",
+        "signers": [
+          "oracle2",
+          "oracle3"
+        ],
+        "durationSec": 60,
+        "freezeUntil": 1797684290
+      }
+    },
+    {
+      "at": "2026-12-19T12:43:55.602Z",
+      "route": "/api/demo/buy-and-frontrun",
+      "body": {
+        "ok": true,
+        "action": "frontrun",
+        "tx": {
+          "label": "front-run buyPolicy 852d1143fffffff",
+          "hash": "0xe2bcb04257153cec59fbbd548d759c0da83aba6848cf15c2d21240a07750a69a",
+          "status": "reverted",
+          "blockNumber": "89511691",
+          "gasUsed": 100000,
+          "gasEstimate": null,
+          "latencyMs": 961,
+          "method": "eth_sendRawTransaction+receipt",
+          "explorerUrl": "https://testnet.monadvision.com/tx/0xe2bcb04257153cec59fbbd548d759c0da83aba6848cf15c2d21240a07750a69a",
+          "revertReason": "CellFrozen(1797684290)"
+        },
+        "reverted": true,
+        "reason": "CellFrozen(1797684290)"
+      }
+    },
+    {
+      "at": "2026-12-19T12:44:01.502Z",
+      "route": "/api/oracle/shaking",
+      "body": {
+        "ok": true,
+        "eventId": "1797684239805",
+        "scenario": "Simüle Kayseri M6.2 olayı — demo oracle anahtarlarıyla imzalı",
+        "mmi": 7,
+        "payoutRate": 1,
+        "signers": [
+          "oracle1",
+          "oracle2"
+        ],
+        "report": {
+          "label": "reportShaking 852d1143fffffff MMI 7",
+          "hash": "0x965e573f7dd31b50c213b566e3f2185c6a478cb7f220b1b1b337f46e7aa9df8a",
+          "status": "success",
+          "blockNumber": "89511710",
+          "gasUsed": 154776,
+          "gasEstimate": 147405,
+          "latencyMs": 968,
+          "method": "eth_sendRawTransaction+receipt",
+          "explorerUrl": "https://testnet.monadvision.com/tx/0x965e573f7dd31b50c213b566e3f2185c6a478cb7f220b1b1b337f46e7aa9df8a"
+        },
+        "settle": {
+          "label": "settleCellBatch 852d1143fffffff",
+          "hash": "0x9529abc626efa1e64977438cd3f93c392a5ec2f2bad4d564e834fd9f741f3575",
+          "status": "success",
+          "blockNumber": "89511712",
+          "gasUsed": 516118,
+          "gasEstimate": 491540,
+          "latencyMs": 252,
+          "method": "eth_sendRawTransaction+receipt",
+          "explorerUrl": "https://testnet.monadvision.com/tx/0x9529abc626efa1e64977438cd3f93c392a5ec2f2bad4d564e834fd9f741f3575"
+        },
+        "paidPolicies": 1,
+        "auditReceipts": [
+          {
+            "beneficiary": "0x60444787aE69EA3f97B69Be476461c710bc83A2C",
+            "identityHash": "0xbd75daface1c548702cd4d5c19e138e3e6cf83f67fef2c57db005e90ba26681f",
+            "sponsor": "0x0000000000000000000000000000000000000000",
+            "mmi": 7,
+            "amountMon": "0.05"
+          }
+        ],
+        "fallbackPending": 0,
+        "paidTotalMon": "0.05",
+        "holder": "0x60444787aE69EA3f97B69Be476461c710bc83A2C",
+        "reportToPayoutMs": 1389
+      }
+    }
+  ]
+}

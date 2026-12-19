@@ -1,6 +1,6 @@
 # ARTÇI — Monad Blitz Kayseri v2 Submission
 
-> Copy each block into the matching field on blitz.devnads.com. Fill in the `<…>` team field yourself. Every number below comes from real Monad Testnet transactions or `forge test`
+> Copy each block into the matching field on blitz.devnads.com. Every number below comes from real Monad Testnet transactions or `forge test`
 > output in this repo.
 
 ---
@@ -11,7 +11,7 @@
 
 **Tagline:** Your home insurer pays for your house. ARTÇI pays for your first 72 hours.
 
-**Team:** <names>
+**Team:** Artçı
 
 **GitHub:** https://github.com/enesotlu/artci-monad
 
@@ -149,7 +149,7 @@ Solidity 0.8.30 (Prague), Foundry, viem, Next.js 16, Tailwind v4, Leaflet, h3-js
 
 **Slogan:** DASK evinizi öder. ARTÇI ilk 72 saatinizi öder.
 
-**Takım:** <isimler>
+**Takım:** Artçı
 
 **GitHub:** https://github.com/enesotlu/artci-monad
 

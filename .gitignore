@@ -14,3 +14,13 @@ contracts/broadcast/**/dry-run/
 
 # Raw USGS ShakeMap grids (~40 MB) — re-download with: cd scripts && npm run fetch-usgs
 data/usgs/
+
+# Demo video build output (large media; regenerate with: cd scripts && npx tsx record-demo-video.ts)
+demo/frames/
+demo/frames.ffconcat
+demo/*.mp4
+demo/*.webm
+demo/*.mov
+demo/*.mp3
+demo/*.m4a
+demo/*.wav

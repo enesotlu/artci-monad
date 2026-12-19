@@ -10,7 +10,7 @@ cüzdana gönderir:
 - MMI VI → teminatın %50'si
 - MMI VII ve üstü → teminatın %100'ü
 
-**Canlı demo:** https://artci-monad.vercel.app
+**Canlı demo:** https://artci-monad.vercel.app · **Takım:** Artçı · **Demo videosu:** 88 sn, aşağıda [Demo videosu](#demo-videosu)
 
 Monad Blitz Kayseri v2 için yapıldı. **Sıfır mock:** bu sayfadaki her gas, gecikme ve işlem sayısı gerçek
 `forge test` çıktısından ya da Monad Testnet işlemlerinden (makbuz, hash, blok numarası) gelir.
@@ -196,6 +196,43 @@ Kanıtlar: [`scripts/probe-settle-gas.ts`](scripts/probe-settle-gas.ts), [`data/
 
 ---
 
+## Demo videosu
+
+Jüri videosu (`demo/artci-demo-90s.mp4`, 88,00 sn, 1920×1080, 30 fps), [`scripts/record-demo-video.ts`](scripts/record-demo-video.ts)
+ile **canlı siteden, gerçek Monad Testnet işlemleriyle** kaydedilir. Hiçbir sonuç taklit edilmez: script her
+adımın zincirdeki sonucunu (ONAYLANDI / `REVERT IdentityCapExceeded` / `REVERT CellFrozen`) bekler, sonuç
+farklıysa kaydı durdurur. Video hızlandırılmaz; yalnızca RPC beklemeleri kırpılır (her işlemde ≤0,8 sn
+gönderiliyor göstergesi kalır). İşlem hash'leri `demo/demo-run.json` dosyasına yazılır.
+
+| Süre | Sahne |
+|---|---|
+| 0:00–0:13 | Açılış · boş bir Kayseri 5x hücresi seçilir, MMI VII |
+| 0:13–0:38 | Poliçe Al → Sybil (`IdentityCapExceeded`) → P-dalgası kilidi → Front-run (`CellFrozen`) → Raporla & Öde |
+| 0:38–0:56 | 6 Şubat USGS replay, MIP-8 gas tasarrufu, `eth_estimateGas` bulgusu |
+| 0:56–1:16 | Kasa & Solvency, ekonomi modeli, güven kartı, MASAK denetim defteri, CSV indirme |
+| 1:16–1:28 | Dürüst sınırlar & yol haritası |
+
+Sybil denemesi P-dalgası kilidinden önce yapılır: kilitli hücrede kontrat önce `CellFrozen` ile reddeder ve
+kimlik tavanı kontrolüne hiç ulaşılmaz.
+
+```powershell
+cd scripts; npm install; npx tsx record-demo-video.ts         # → demo/artci-demo-90s.mp4 (ffmpeg-static + sistem Chrome)
+powershell -ExecutionPolicy Bypass -File scripts\mux-audio.ps1   # demo/voiceover.mp3|m4a|wav → demo/artci-demo-90s-voice.mp4
+```
+
+Video ve ses dosyaları büyük olduğu için repoda yoktur (`.gitignore`); her kayıt yeni gerçek işlemler gönderir.
+
+## Kaynaklar
+
+- **6 Şubat etkilenen nüfus:** T.C. Cumhurbaşkanlığı Strateji ve Bütçe Başkanlığı,
+  [2023 Kahramanmaraş ve Hatay Depremleri Raporu](https://www.sbb.gov.tr/2023-Kahramanmaras-ve-hatay-depremleri-raporu/):
+  afetten etkilenen 11 ilin nüfusu 14.013.000 (Türkiye nüfusunun %16,4'ü).
+- **DASK ödeme süresi:** DASK, [6 Şubat basın bülteni](https://dask.gov.tr/upload/DASK_6%20_Subat_Basin_Bulteni_2025.pdf):
+  yaklaşık 630 bin hasar ihbarına toplam 39,7 milyar TL tazminat; ödemelerin büyük kısmı yaklaşık altı ayda
+  yapıldı. ARTÇI DASK'ın yerine geçmez; hasar tespitine bağlı olmayan ilk 72 saatlik nakit ihtiyacını hedefler.
+- **Sarsıntı verisi:** [USGS ShakeMap](https://earthquake.usgs.gov/) (us6000jllz ve us6000jlqa olayları),
+  H3 çözünürlük 5'e ayrıştırılmış hali `web/public/data/feb6-shakemap.json`.
+
 ## Depo yapısı
 
 ```
@@ -203,6 +240,7 @@ contracts/   Foundry: ArtciPool.sol (v2), ArtciNaiveBenchmark.sol, 35 test, depl
 scripts/     USGS ShakeMap → H3 ayrıştırıcı, canlı replay benchmark, gas probu, sıkı settle benchmark'ı
 web/         Next.js 16 + Tailwind v4 + viem + Leaflet + h3-js panel (3 sekme) ve testnet API route'ları
 data/        Gerçek çalıştırma logları
+demo/        Demo videosu çıktısı (repoda yok) ve demo-run.json kanıt dosyası
 ```
 
 ## Çalıştırma
@@ -217,6 +255,7 @@ npx tsx fetch-usgs.ts && npx tsx parse-usgs.ts      # USGS ShakeMap → web/publ
 npx tsx replay-benchmark.ts                          # 91 tx MIP-8 vs naive
 npx tsx settle-tight-benchmark.ts                    # sıkı limitli settle
 npx tsx probe-settle-gas.ts                          # eth_estimateGas probu
+npx tsx record-demo-video.ts                         # 88 sn jüri videosu (canlı site, gerçek tx)
 # (benchmark script'leri v1 kontratını v1 ABI'si ile ölçer: scripts/abi/ArtciPoolV1.ts)
 
 # v2 deploy + Sourcify (3 MON likidite, mevcut naive benchmark'ı yeniden kullanır)
