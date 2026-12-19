@@ -218,6 +218,7 @@ kimlik tavanı kontrolüne hiç ulaşılmaz.
 ```powershell
 cd scripts; npm install; npx tsx record-demo-video.ts         # → demo/artci-demo-90s.mp4 (ffmpeg-static + sistem Chrome)
 powershell -ExecutionPolicy Bypass -File scripts\mux-audio.ps1   # demo/voiceover.mp3|m4a|wav → demo/artci-demo-90s-voice.mp4
+powershell -ExecutionPolicy Bypass -File scripts\burn-subtitles.ps1   # Türkçe altyazı (demo/artci-demo-90s.tr.ass) → demo/artci-demo-90s-altyazi.mp4
 ```
 
 Video ve ses dosyaları büyük olduğu için repoda yoktur (`.gitignore`); her kayıt yeni gerçek işlemler gönderir.

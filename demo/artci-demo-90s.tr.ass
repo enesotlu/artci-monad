@@ -1,0 +1,38 @@
+﻿[Script Info]
+ScriptType: v4.00+
+PlayResX: 1920
+PlayResY: 1080
+WrapStyle: 0
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Sub,Arial,36,&H00FFFFFF,&H00FFFFFF,&H3007090D,&H00000000,-1,0,0,0,100,100,0,0,3,12,0,2,160,160,100,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.40,0:00:03.73,Sub,,0,0,0,,6 Şubat'ta 11 ilde 14 milyon insan depremin içindeydi.
+Dialogue: 0,0:00:03.81,0:00:08.58,Sub,,0,0,0,,DASK evinizi öder; ama ilk 72 saatte çadır, ilaç ve yol parası için nakit gerekir.
+Dialogue: 0,0:00:08.66,0:00:12.92,Sub,,0,0,0,,ARTÇI bu boşluğu dolduruyor. Kayseri'de orta riskli bir hücre seçiyoruz.
+Dialogue: 0,0:00:13.00,0:00:15.86,Sub,,0,0,0,,Kimliği KVKK uyumlu bir hash ile doğrulanan vatandaş,
+Dialogue: 0,0:00:15.94,0:00:18.52,Sub,,0,0,0,,0,01 MON prime beş kat teminatlı poliçe alıyor.
+Dialogue: 0,0:00:18.60,0:00:21.33,Sub,,0,0,0,,Aynı kimlikle başka bir cüzdandan alım denemesi
+Dialogue: 0,0:00:21.41,0:00:23.62,Sub,,0,0,0,,zincirde reddediliyor: Sybil limiti.
+Dialogue: 0,0:00:23.70,0:00:27.52,Sub,,0,0,0,,Deprem başlıyor; P-dalgası kilidi hücreyi yeni alımlara kapatıyor.
+Dialogue: 0,0:00:27.60,0:00:30.73,Sub,,0,0,0,,Sarsıntıyı önceden gören biri son anda poliçe almaya çalışıyor:
+Dialogue: 0,0:00:30.81,0:00:32.62,Sub,,0,0,0,,CellFrozen hatasıyla reddedildi.
+Dialogue: 0,0:00:32.70,0:00:35.27,Sub,,0,0,0,,Üç oracle'dan ikisi MMI VII'yi imzalıyor
+Dialogue: 0,0:00:35.35,0:00:37.92,Sub,,0,0,0,,ve ödeme yaklaşık bir saniyede cüzdanda.
+Dialogue: 0,0:00:38.00,0:00:39.27,Sub,,0,0,0,,Neden Monad?
+Dialogue: 0,0:00:39.35,0:00:45.26,Sub,,0,0,0,,Gerçek 6 Şubat USGS verisini 1.239 H3 hücresine böldük ve 193 gerçek testnet işlemiyle ölçtük.
+Dialogue: 0,0:00:45.34,0:00:51.01,Sub,,0,0,0,,MIP-8 ile paketlenmiş depolama sayesinde poliçe alımında %44, uçtan uca %42,8 daha az gas.
+Dialogue: 0,0:00:51.09,0:00:55.92,Sub,,0,0,0,,Ölçerken bulduğumuz eth_estimateGas davranışını da kanıtlarıyla belgeledik.
+Dialogue: 0,0:00:56.00,0:01:00.24,Sub,,0,0,0,,Kasa tamamen şeffaf. Solvency Guard, maruziyet %85'i geçerse satışı durduruyor.
+Dialogue: 0,0:01:00.32,0:01:03.62,Sub,,0,0,0,,Primin %98'i likidite sağlayıcıya, %2'si protokole gidiyor.
+Dialogue: 0,0:01:03.70,0:01:06.66,Sub,,0,0,0,,Belediye ya da STK sponsor olduğunda komisyon sıfır.
+Dialogue: 0,0:01:06.74,0:01:09.27,Sub,,0,0,0,,Kontratın sahibi yok, admin para çekemiyor.
+Dialogue: 0,0:01:09.35,0:01:12.17,Sub,,0,0,0,,Her ödeme zincirde bir denetim makbuzu bırakıyor;
+Dialogue: 0,0:01:12.25,0:01:15.92,Sub,,0,0,0,,devlet ve MASAK bunu tek tıkla CSV ya da JSON olarak indirebiliyor.
+Dialogue: 0,0:01:16.00,0:01:19.80,Sub,,0,0,0,,Bu bir testnet prototipi ve sınırlarını açıkça yazdık.
+Dialogue: 0,0:01:19.88,0:01:23.85,Sub,,0,0,0,,Sahipsiz kontrat, 35 Foundry testi, Sourcify doğrulaması.
+Dialogue: 0,0:01:23.93,0:01:27.32,Sub,,0,0,0,,DASK evinizi öder; ARTÇI ilk 72 saatinizi öder.

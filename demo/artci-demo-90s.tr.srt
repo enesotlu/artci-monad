@@ -1,0 +1,99 @@
+1
+00:00:00,400 --> 00:00:03,728
+6 Şubat'ta 11 ilde 14 milyon insan depremin içindeydi.
+
+2
+00:00:03,808 --> 00:00:08,582
+DASK evinizi öder; ama ilk 72 saatte çadır, ilaç ve yol parası için nakit gerekir.
+
+3
+00:00:08,662 --> 00:00:12,920
+ARTÇI bu boşluğu dolduruyor. Kayseri'de orta riskli bir hücre seçiyoruz.
+
+4
+00:00:13,000 --> 00:00:15,855
+Kimliği KVKK uyumlu bir hash ile doğrulanan vatandaş,
+
+5
+00:00:15,935 --> 00:00:18,520
+0,01 MON prime beş kat teminatlı poliçe alıyor.
+
+6
+00:00:18,600 --> 00:00:21,332
+Aynı kimlikle başka bir cüzdandan alım denemesi
+
+7
+00:00:21,412 --> 00:00:23,620
+zincirde reddediliyor: Sybil limiti.
+
+8
+00:00:23,700 --> 00:00:27,520
+Deprem başlıyor; P-dalgası kilidi hücreyi yeni alımlara kapatıyor.
+
+9
+00:00:27,600 --> 00:00:30,734
+Sarsıntıyı önceden gören biri son anda poliçe almaya çalışıyor:
+
+10
+00:00:30,814 --> 00:00:32,620
+CellFrozen hatasıyla reddedildi.
+
+11
+00:00:32,700 --> 00:00:35,270
+Üç oracle'dan ikisi MMI VII'yi imzalıyor
+
+12
+00:00:35,350 --> 00:00:37,920
+ve ödeme yaklaşık bir saniyede cüzdanda.
+
+13
+00:00:38,000 --> 00:00:39,274
+Neden Monad?
+
+14
+00:00:39,354 --> 00:00:45,255
+Gerçek 6 Şubat USGS verisini 1.239 H3 hücresine böldük ve 193 gerçek testnet işlemiyle ölçtük.
+
+15
+00:00:45,335 --> 00:00:51,011
+MIP-8 ile paketlenmiş depolama sayesinde poliçe alımında %44, uçtan uca %42,8 daha az gas.
+
+16
+00:00:51,091 --> 00:00:55,920
+Ölçerken bulduğumuz eth_estimateGas davranışını da kanıtlarıyla belgeledik.
+
+17
+00:00:56,000 --> 00:01:00,243
+Kasa tamamen şeffaf. Solvency Guard, maruziyet %85'i geçerse satışı durduruyor.
+
+18
+00:01:00,323 --> 00:01:03,616
+Primin %98'i likidite sağlayıcıya, %2'si protokole gidiyor.
+
+19
+00:01:03,696 --> 00:01:06,656
+Belediye ya da STK sponsor olduğunda komisyon sıfır.
+
+20
+00:01:06,736 --> 00:01:09,269
+Kontratın sahibi yok, admin para çekemiyor.
+
+21
+00:01:09,349 --> 00:01:12,167
+Her ödeme zincirde bir denetim makbuzu bırakıyor;
+
+22
+00:01:12,247 --> 00:01:15,920
+devlet ve MASAK bunu tek tıkla CSV ya da JSON olarak indirebiliyor.
+
+23
+00:01:16,000 --> 00:01:19,798
+Bu bir testnet prototipi ve sınırlarını açıkça yazdık.
+
+24
+00:01:19,878 --> 00:01:23,853
+Sahipsiz kontrat, 35 Foundry testi, Sourcify doğrulaması.
+
+25
+00:01:23,933 --> 00:01:27,320
+DASK evinizi öder; ARTÇI ilk 72 saatinizi öder.
