@@ -40,10 +40,40 @@ type Ctx = {
 };
 
 let ctx: Ctx | null = null;
+const stripQuotes = (v: string) => v.trim().replace(/^(['"`])([\s\S]*)\1$/, "$2").trim();
+
 function need(k: string): string {
-  const v = process.env[k];
-  if (!v) throw new Error(`Server env ${k} is not set (repo-root .env)`);
+  const v = stripQuotes(process.env[k] ?? "");
+  if (!v) throw new Error(`Server env ${k} is not set`);
   return v;
+}
+
+const PRIVATE_KEY_RE = /^0x[0-9a-fA-F]{64}$/;
+
+/**
+ * Reads a private key from env and tolerates common paste mistakes (dashboard copy/paste):
+ * surrounding whitespace or quotes, a pasted "NAME=0x…" line, a missing 0x prefix, "0X".
+ * Error messages NEVER contain the value: only the variable name and the cleaned length.
+ */
+export function parsePrivateKeyEnv(k: string, raw: string | undefined): Hex {
+  let v = stripQuotes(raw ?? "");
+  if (!v) throw new Error(`Server env ${k} is not set`);
+  const eq = v.indexOf("=");
+  if (eq !== -1) v = stripQuotes(v.slice(eq + 1));
+  if (/^0X/.test(v)) v = `0x${v.slice(2)}`;
+  if (/^[0-9a-fA-F]{64}$/.test(v)) v = `0x${v}`;
+  if (!PRIVATE_KEY_RE.test(v)) throw new Error(`Invalid format for ${k} (len=${v.length})`);
+  return v as Hex;
+}
+
+function accountFromEnv(k: string): PrivateKeyAccount {
+  const key = parsePrivateKeyEnv(k, process.env[k]);
+  try {
+    return privateKeyToAccount(key);
+  } catch {
+    // e.g. zero / out-of-range scalar: do not forward the library message (it could echo input).
+    throw new Error(`Invalid private key for ${k} (len=${key.length})`);
+  }
 }
 
 /** Secrets live in the repo-root .env (single source, git-ignored); load it on the server at first use. */
@@ -62,8 +92,8 @@ export function getCtx(): Ctx {
   loadRootEnv();
   const rpc = need("MONAD_RPC_URL");
   const chain = { ...monadTestnet, rpcUrls: { default: { http: [rpc] } } } as typeof monadTestnet;
-  const deployer = privateKeyToAccount(need("DEPLOYER_PRIVATE_KEY") as Hex);
-  const oracles = [1, 2, 3].map((i) => privateKeyToAccount(need(`ORACLE_${i}_PRIVATE_KEY`) as Hex));
+  const deployer = accountFromEnv("DEPLOYER_PRIVATE_KEY");
+  const oracles = [1, 2, 3].map((i) => accountFromEnv(`ORACLE_${i}_PRIVATE_KEY`));
   if (!POOL_ADDRESS) throw new Error("NEXT_PUBLIC_ARTCI_POOL_ADDRESS is not set");
   ctx = {
     chain,
