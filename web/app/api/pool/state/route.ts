@@ -1,11 +1,11 @@
 import { connection } from "next/server";
 import { formatEther, parseAbi } from "viem";
 import { ArtciPoolAbi } from "@/lib/abi/ArtciPool";
-import { KAYSERI_CELLS, POOL_ADDRESS, TIER_REFERENCE, h3ToId } from "@/lib/config";
+import { DEMO_CITIZENS, KAYSERI_CELLS, POOL_ADDRESS, TIER_REFERENCE, h3ToId } from "@/lib/config";
 import { decodeRevert, getCtx, jsonError } from "@/lib/server/chain";
-import bench from "@/public/data/benchmark-results.json";
+import { identityHashFor } from "@/lib/server/identity";
 
-type CellTuple = readonly [bigint, number, number, bigint, number];
+type CellTuple = readonly [bigint, number, number, bigint, number, number];
 
 const MULTICALL3 = "0xcA11bde05977b3631167028862bE2a173976CA11" as const;
 const multicall3Abi = parseAbi([
@@ -21,45 +21,35 @@ const multicall3Abi = parseAbi([
 let cached: { at: number; body: unknown } | null = null;
 let blockTimeMs: number | null = null;
 let sample: { n: bigint; ts: bigint } | null = null;
-let tracked: string[] | null = null;
 
-function trackedCells(): string[] {
-  if (tracked) return tracked;
-  tracked = [
-    ...new Set([
-      ...KAYSERI_CELLS,
-      ...bench.workload.cells.map((c) => c.h3),
-      bench.workload.frontRunCell.h3,
-      ...TIER_REFERENCE.map((t) => t.h3),
-    ]),
-  ];
-  return tracked;
-}
+const CELLS = [...new Set([...KAYSERI_CELLS, ...TIER_REFERENCE.map((t) => t.h3)])];
 
-/** Live on-chain pool + cell state. */
 export const maxDuration = 30;
 
+/** Live on-chain state of ArtciPool v2: pool, solvency guard, audit summary, identities, cells. */
 export async function GET() {
   await connection(); // always dynamic: live chain data
   if (cached && Date.now() - cached.at < 4_000) return Response.json(cached.body);
   try {
     const { pub, deployer } = getCtx();
-    const cells = trackedCells();
-    const ids = cells.map(h3ToId);
+    const ids = CELLS.map(h3ToId);
+    const citizens = DEMO_CITIZENS.map((c) => ({ ...c, identityHash: identityHashFor(c.id) }));
+    const pool = { address: POOL_ADDRESS, abi: ArtciPoolAbi } as const;
 
     const contracts = [
-        { address: POOL_ADDRESS, abi: ArtciPoolAbi, functionName: "getPoolStats" },
-        { address: POOL_ADDRESS, abi: ArtciPoolAbi, functionName: "getPendingPremiums", args: [ids] },
-        { address: MULTICALL3, abi: multicall3Abi, functionName: "getEthBalance", args: [deployer.address] },
-        { address: MULTICALL3, abi: multicall3Abi, functionName: "getBlockNumber" },
-        { address: MULTICALL3, abi: multicall3Abi, functionName: "getCurrentBlockTimestamp" },
-        { address: MULTICALL3, abi: multicall3Abi, functionName: "getCurrentBlockGasLimit" },
-        ...ids.map((id) => ({
-          address: POOL_ADDRESS,
-          abi: ArtciPoolAbi,
-          functionName: "cellStates" as const,
-          args: [id] as const,
-        })),
+      { ...pool, functionName: "getPoolStats" },
+      { ...pool, functionName: "getPendingPremiums", args: [ids] },
+      { address: MULTICALL3, abi: multicall3Abi, functionName: "getEthBalance", args: [deployer.address] },
+      { address: MULTICALL3, abi: multicall3Abi, functionName: "getBlockNumber" },
+      { address: MULTICALL3, abi: multicall3Abi, functionName: "getCurrentBlockTimestamp" },
+      { address: MULTICALL3, abi: multicall3Abi, functionName: "getCurrentBlockGasLimit" },
+      { ...pool, functionName: "solvencyStatus" },
+      { ...pool, functionName: "getAuditSummary" },
+      { ...pool, functionName: "maxExposurePerIdentity" },
+      { ...pool, functionName: "aftershockWindow" },
+      ...citizens.map((c) => ({ ...pool, functionName: "identityLedger" as const, args: [c.identityHash] as const })),
+      ...ids.map((id) => ({ ...pool, functionName: "cellStates" as const, args: [id] as const })),
+      ...ids.map((id) => ({ ...pool, functionName: "multiplierForCell" as const, args: [id] as const })),
     ];
     const res = (await pub.multicall({
       allowFailure: false,
@@ -73,7 +63,14 @@ export async function GET() {
     const blockNumber = res[3] as bigint;
     const blockTs = res[4] as bigint;
     const gasLimit = res[5] as bigint;
-    const states = res.slice(6) as CellTuple[];
+    const [exposure, available, utilBps, guardActive] = res[6] as readonly [bigint, bigint, bigint, boolean];
+    const [receipts, auditedPaid, entries] = res[7] as readonly [bigint, bigint, bigint];
+    const idCap = res[8] as bigint;
+    const aftershockWindow = Number(res[9]);
+    let i = 10;
+    const ledgers = citizens.map(() => res[i++] as readonly [bigint, bigint]);
+    const states = ids.map(() => res[i++] as CellTuple);
+    const mults = ids.map(() => Number(res[i++] as bigint));
 
     if (blockTimeMs === null) {
       const past = await pub.getBlock({ blockNumber: blockNumber - 1000n });
@@ -85,13 +82,22 @@ export async function GET() {
     }
 
     const cellMap = Object.fromEntries(
-      cells.map((h3, i) => {
-        const [freezeUntil, policyCount, nextSettleIndex, totalExposure, riskTier] = states[i];
-        return [h3, { freezeUntil: Number(freezeUntil), policyCount, nextSettleIndex, exposureMon: formatEther(totalExposure), riskTier }];
+      CELLS.map((h3, k) => {
+        const [freezeUntil, policyCount, nextSettleIndex, totalExposure, riskTier, aftershockUntil] = states[k];
+        return [
+          h3,
+          {
+            freezeUntil: Number(freezeUntil),
+            policyCount,
+            nextSettleIndex,
+            exposureMon: formatEther(totalExposure),
+            riskTier,
+            aftershockUntil,
+            multiplier: mults[k],
+          },
+        ];
       }),
     );
-    const exposure = states.reduce((a, s) => a + s[3], 0n);
-    const free = balance - fallbackOwed;
 
     const body = {
       ok: true,
@@ -105,14 +111,33 @@ export async function GET() {
         liquidityMon: formatEther(liquidity),
         fallbackOwedMon: formatEther(fallbackOwed),
         activeExposureMon: formatEther(exposure),
-        coverageRatio: exposure === 0n ? null : Number((free * 10_000n) / exposure) / 10_000,
+        coverageRatio: exposure === 0n ? null : Number((available * 10_000n) / exposure) / 10_000,
         protocolFeesRealizedMon: formatEther(protocolFees),
         lpYieldRealizedMon: formatEther(lpYield),
         protocolFeesPendingMon: formatEther(pendingFees),
         lpYieldPendingMon: formatEther(pendingLp),
-        trackedCells: cells.length,
+        trackedCells: CELLS.length,
       },
       demoWallet: { address: deployer.address, balanceMon: formatEther(deployerBalance) },
+      solvency: {
+        exposureMon: formatEther(exposure),
+        availableMon: formatEther(available),
+        utilizationBps: utilBps > 1_000_000n ? 1_000_000 : Number(utilBps),
+        guardActive,
+        guardBps: 8_500,
+      },
+      audit: { receipts: Number(receipts), totalPaidMon: formatEther(auditedPaid), entries: Number(entries) },
+      identity: {
+        capMon: formatEther(idCap),
+        citizens: citizens.map((c, k) => ({
+          id: c.id,
+          label: c.label,
+          identityHash: c.identityHash,
+          exposureMon: formatEther(ledgers[k][0]),
+          totalPaidMon: formatEther(ledgers[k][1]),
+        })),
+      },
+      aftershockWindowSec: aftershockWindow,
       cells: cellMap,
     };
     cached = { at: Date.now(), body };

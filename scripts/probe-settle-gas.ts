@@ -9,7 +9,7 @@ import { createPublicClient, http, encodeFunctionData, encodeAbiParameters, pars
 import { privateKeyToAccount } from "viem/accounts";
 import { monadTestnet } from "viem/chains";
 import { latLngToCell, gridDisk } from "h3-js";
-import { ArtciPoolAbi } from "./abi/ArtciPool.js";
+import { ArtciPoolV1Abi as ArtciPoolAbi } from "./abi/ArtciPoolV1.js"; // v1 pool (benchmark baseline)
 const POOL = process.env.NEXT_PUBLIC_ARTCI_POOL_ADDRESS as Hex;
 const pub = createPublicClient({ chain: monadTestnet, transport: http(process.env.MONAD_RPC_URL, { retryCount: 6, retryDelay: 500 }) });
 const dep = privateKeyToAccount(process.env.DEPLOYER_PRIVATE_KEY as Hex);

@@ -1,0 +1,19 @@
+{
+  "ArtciNaiveBenchmark": "0x288E15470D4fB69c9B1f7bFb59064CF3c14BE92a",
+  "ArtciPool": "0x7e225181d094E716160f14e08ae144b6975B246E",
+  "aftershockWindow": 259200,
+  "chainId": 10143,
+  "deployBlock": 89492601,
+  "deployer": "0x5cda8332484c177Ba492242abD806BBBA03fBCB2",
+  "maxExposurePerIdentity": 250000000000000000,
+  "oracle1": "0x7B8d10622620C0e2Ea5683705552225ba38Cbb6a",
+  "oracle2": "0xc430DB25c4BdEa3c7b1e888757a7e52092425fcc",
+  "oracle3": "0x2Af232AA9B63E9FeeD29cd3435E7Bc796e6c1Bb0",
+  "poolLiquidityWei": 3000000000000000000,
+  "protocolFeeRecipient": "0x5cda8332484c177Ba492242abD806BBBA03fBCB2",
+  "recoveryDelay": 86400,
+  "waitingPeriod": 0,
+  "deployTx": "0xbdb8c10e2b35f99a7b5a3b23932a56b271d9fd4439ca7fb7416f2bfaa8755185",
+  "liquidityTx": "0xcc490263dabf6e0484c536f2337bc163754ac754d23e19d15802d88a85ded7fe",
+  "sourcify": "exact_match"
+}

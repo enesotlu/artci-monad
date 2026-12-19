@@ -31,7 +31,7 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { monadTestnet } from "viem/chains";
-import { ArtciPoolAbi } from "./abi/ArtciPool.js";
+import { ArtciPoolV1Abi as ArtciPoolAbi } from "./abi/ArtciPoolV1.js"; // v1 pool (benchmark baseline)
 import { ArtciNaiveBenchmarkAbi } from "./abi/ArtciNaiveBenchmark.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");

@@ -7,9 +7,21 @@ pragma solidity 0.8.30;
 ///         intensity (MMI). MMI VI pays 50%, MMI VII+ pays 100% of the policy's payout amount,
 ///         with no claims adjuster and no form.
 /// @dev    There is NO owner, admin, pause, sweep, upgrade or admin-withdraw path.
-///         Every policy of a cell lives in one contiguous `Policy[]` (2 packed slots / policy)
-///         and every cell has its own single-slot `CellState`, so purchases in different cells
-///         never write a shared storage slot.
+///         Every policy of a cell lives in one contiguous `Policy[]` (3 packed slots / policy)
+///         and every cell has its own single-slot `CellState`.
+///
+///         v2 (compliance + automatic safety mechanisms):
+///         - KVKK-friendly identity: every policy carries `identityHash = keccak256(TCKN ‖ salt)`.
+///           The raw national ID never touches the chain; the KYC institution holding the salt can
+///           prove to a regulator (MASAK) whom a payout went to.
+///         - Sybil guard: active cover per identity is capped (`maxExposurePerIdentity`), across
+///           any number of wallets.
+///         - Immutable audit trail: every payout (push, fallback claim, recovery claim) emits
+///           `PayoutAuditReceipt`, and an on-chain index points to the block of every receipt batch.
+///         - Solvency guard: new sales stop automatically while active cover would exceed 85% of
+///           the unreserved balance (coverage < ~118%). `depositLiquidity` always stays open.
+///         - Omori aftershock pricing: for `aftershockWindow` after the post-quake lock of a cell,
+///           new policies there get a reduced 2x multiplier so aftershocks cannot drain the pool.
 contract ArtciPool {
     // ─────────────────────────────────────────────────────────────── Types
 
@@ -19,28 +31,55 @@ contract ArtciPool {
         FallbackPending
     }
 
-    /// @dev slot 0: holder (20) + payoutAmount (12) | slot 1: createdAt (4) + status (1) + flags (1)
+    /// @dev slot 0: holder (20) + payoutAmount (12)
+    ///      slot 1: createdAt (4) + status (1) + flags (1) + sponsor (20)
+    ///      slot 2: identityHash (32)            — contiguous with the policy (same storage page)
     struct Policy {
         address holder;
         uint96 payoutAmount;
         uint32 createdAt;
         uint8 status;
         uint8 flags; // bit0 = has recovery address (avoids a cold SLOAD in the settle loop)
+        address sponsor; // payer of a sponsored policy (buyPolicyFor), 0 for self-bought
+        bytes32 identityHash; // keccak256(TCKN ‖ salt) — never the raw ID
     }
 
-    /// @dev 8 + 4 + 4 + 15 + 1 = 32 bytes → exactly one storage slot per cell.
+    /// @dev 8 + 4 + 4 + 11 + 1 + 4 = 32 bytes → exactly one storage slot per cell.
     struct CellState {
         uint64 freezeUntil;
         uint32 policyCount;
         uint32 nextSettleIndex;
-        uint120 totalExposure;
+        uint88 totalExposure;
         uint8 riskTier;
+        uint32 aftershockUntil; // Omori window end: reduced multiplier for new policies until then
     }
 
+    /// @dev Pull-ledger entry. Carries the audit metadata of the latest booked policy so the
+    ///      receipt emitted at claim time is complete.
     struct FallbackClaim {
         uint128 amount;
         uint64 unlockAt;
         address recovery;
+        uint64 eventId;
+        uint8 mmi;
+        bytes32 identityHash;
+        address sponsor;
+        uint64 h3Cell;
+    }
+
+    /// @dev One slot per identity: active cover (Sybil cap) + lifetime amount paid (audit).
+    struct IdentityLedger {
+        uint128 activeExposure;
+        uint128 totalPaid;
+    }
+
+    /// @dev Audit index entry (one slot): points to the block whose logs hold the receipts.
+    struct AuditEntry {
+        uint64 eventId;
+        uint64 h3Cell;
+        uint64 blockNumber;
+        uint32 receipts;
+        uint8 kind; // 0 = settle (push), 1 = claimFallback, 2 = claimByRecovery
     }
 
     /// @dev Per-cell premium ledger (one slot) so `buyPolicy` touches no global slot.
@@ -60,12 +99,17 @@ contract ArtciPool {
     uint8 public constant MMI_FULL_PAYOUT = 7;
     uint8 public constant MAX_MMI = 12;
     uint256 public constant PUSH_GAS = 10_000;
+    uint256 public constant SOLVENCY_GUARD_BPS = 8_500; // active cover ≤ 85% of unreserved balance
+    uint256 public constant AFTERSHOCK_MULTIPLIER = 2; // Omori window: fixed 2x cover
 
     uint8 public constant TIER_MEDIUM = 0; // 5x — e.g. Kayseri, Ankara (default)
     uint8 public constant TIER_LOW = 1; // 8x — e.g. Konya, Karaman
     uint8 public constant TIER_HIGH = 2; // 3x — fault line: İstanbul, Hatay, Kahramanmaraş, İzmir
 
     uint8 private constant FLAG_HAS_RECOVERY = 1;
+    uint8 private constant AUDIT_SETTLE = 0;
+    uint8 private constant AUDIT_FALLBACK = 1;
+    uint8 private constant AUDIT_RECOVERY = 2;
 
     // ─────────────────────────────────────────────────────────────── Immutables
 
@@ -75,6 +119,8 @@ contract ArtciPool {
     uint32 public immutable waitingPeriod;
     uint32 public immutable recoveryDelay;
     address public immutable protocolFeeRecipient;
+    uint256 public immutable maxExposurePerIdentity;
+    uint32 public immutable aftershockWindow;
 
     // ─────────────────────────────────────────────────────────────── Storage
 
@@ -96,19 +142,50 @@ contract ArtciPool {
     uint256 public totalProtocolFees; // realised (claimed) protocol revenue
     uint256 public totalPremiumYieldForLPs; // realised (synced) LP premium yield
     uint256 public totalFallbackOwed; // reserved for pull claims, never used for new payouts
+    uint256 public totalActiveExposure; // sum of active cover over all cells (solvency guard)
+
+    mapping(bytes32 identityHash => IdentityLedger) public identityLedger;
+    AuditEntry[] public auditReceiptIndex;
+    uint64 public auditReceiptCount; // packed with totalAuditedPaid in one slot
+    uint192 public totalAuditedPaid;
 
     bool private transient _locked;
 
     // ─────────────────────────────────────────────────────────────── Events
 
     event LiquidityDeposited(address indexed provider, uint256 amount);
-    event PolicyPurchased(uint64 indexed h3Cell, address indexed beneficiary, uint256 policyIndex, uint256 payoutAmount);
+    event PolicyPurchased(
+        uint64 indexed h3Cell,
+        address indexed beneficiary,
+        bytes32 indexed identityHash,
+        uint256 policyIndex,
+        uint256 payoutAmount,
+        uint256 multiplier,
+        address sponsor
+    );
+    event AftershockWindow(uint64 indexed eventId, uint64[] cells, uint32 until);
+    /// @notice Immutable payout record for regulators (MASAK / state audit). `identityHash` is the
+    ///         KVKK-safe salted hash of the beneficiary's national ID; `sponsor` is the paying
+    ///         institution of a sponsored policy (0 = self-bought).
+    event PayoutAuditReceipt(
+        uint64 indexed eventId,
+        uint64 indexed h3Cell,
+        address indexed beneficiary,
+        bytes32 identityHash,
+        address sponsor,
+        uint8 mmi,
+        uint256 amount,
+        uint64 timestamp
+    );
     event PWaveFrozen(uint64 indexed eventId, uint64[] cells, uint64 until);
     event ShakingReported(uint64 indexed eventId, uint64[] cells, uint8[] mmiLevels);
-    event PolicyPaid(uint64 indexed h3Cell, uint256 indexed policyIndex, address indexed holder, uint256 amount);
-    event PolicyFallbackPending(uint64 indexed h3Cell, uint256 indexed policyIndex, address indexed holder, uint256 amount);
+    event PolicyFallbackPending(
+        uint64 indexed h3Cell, uint256 indexed policyIndex, address indexed holder, uint256 amount
+    );
     event PolicySkipped(uint64 indexed h3Cell, uint256 indexed policyIndex);
-    event BatchSettled(uint64 indexed eventId, uint64 indexed h3Cell, uint256 settled, uint256 nextIndex, uint256 paidTotal);
+    event BatchSettled(
+        uint64 indexed eventId, uint64 indexed h3Cell, uint256 settled, uint256 nextIndex, uint256 paidTotal
+    );
     event FallbackClaimed(address indexed beneficiary, address indexed to, uint256 amount);
     event RecoveryClaimed(address indexed beneficiary, address indexed recovery, uint256 amount);
     event RiskTiersUpdated(uint64 indexed nonce, uint64[] cells, uint8[] tiers);
@@ -141,6 +218,9 @@ contract ArtciPool {
     error RecoveryLocked(uint64 unlockAt);
     error TransferFailed();
     error Reentrancy();
+    error ZeroIdentity();
+    error IdentityCapExceeded(bytes32 identityHash, uint256 exposure, uint256 cap);
+    error SolvencyGuardActive(uint256 exposureAfter, uint256 available);
 
     // ─────────────────────────────────────────────────────────────── Modifiers
 
@@ -158,13 +238,15 @@ contract ArtciPool {
         uint32 waitingPeriod_,
         uint32 recoveryDelay_,
         address protocolFeeRecipient_,
+        uint256 maxExposurePerIdentity_,
+        uint32 aftershockWindow_,
         uint64[] memory initialCells,
         uint8[] memory initialTiers
     ) {
         if (
             oracles_[0] == address(0) || oracles_[1] == address(0) || oracles_[2] == address(0)
                 || oracles_[0] == oracles_[1] || oracles_[0] == oracles_[2] || oracles_[1] == oracles_[2]
-                || protocolFeeRecipient_ == address(0)
+                || protocolFeeRecipient_ == address(0) || maxExposurePerIdentity_ == 0
         ) revert InvalidConfig();
         if (initialCells.length != initialTiers.length) revert LengthMismatch();
 
@@ -174,6 +256,8 @@ contract ArtciPool {
         waitingPeriod = waitingPeriod_;
         recoveryDelay = recoveryDelay_;
         protocolFeeRecipient = protocolFeeRecipient_;
+        maxExposurePerIdentity = maxExposurePerIdentity_;
+        aftershockWindow = aftershockWindow_;
 
         for (uint256 i; i < initialCells.length; ++i) {
             if (initialTiers[i] > TIER_HIGH) revert InvalidTier(initialTiers[i]);
@@ -194,39 +278,59 @@ contract ArtciPool {
     // ─────────────────────────────────────────────────────────────── Policies
 
     /// @notice Buy a policy for yourself in `h3Cell`. 2% protocol fee, 98% grows the pool.
-    function buyPolicy(uint64 h3Cell) external payable returns (uint256) {
+    /// @param identityHash keccak256(TCKN ‖ salt) from the KYC provider. Never pass the raw ID.
+    function buyPolicy(uint64 h3Cell, bytes32 identityHash) external payable returns (uint256) {
         uint256 fee = (msg.value * PROTOCOL_FEE_BPS) / BPS;
-        return _buy(h3Cell, msg.sender, address(0), fee);
+        return _buy(h3Cell, msg.sender, address(0), identityHash, fee);
     }
 
     /// @notice A municipality / NGO / fintech opens a policy for a citizen without a wallet,
     ///         optionally with a family `recoveryAddress`. Sponsored purchases
     ///         (beneficiary != msg.sender) pay 0% protocol fee.
-    function buyPolicyFor(uint64 h3Cell, address beneficiary, address recoveryAddress)
+    function buyPolicyFor(uint64 h3Cell, address beneficiary, address recoveryAddress, bytes32 identityHash)
         external
         payable
         returns (uint256)
     {
         if (beneficiary == address(0)) revert ZeroBeneficiary();
         uint256 fee = beneficiary == msg.sender ? (msg.value * PROTOCOL_FEE_BPS) / BPS : 0;
-        return _buy(h3Cell, beneficiary, recoveryAddress, fee);
+        return _buy(h3Cell, beneficiary, recoveryAddress, identityHash, fee);
     }
 
-    function _buy(uint64 h3Cell, address beneficiary, address recoveryAddress, uint256 fee)
+    function _buy(uint64 h3Cell, address beneficiary, address recoveryAddress, bytes32 identityHash, uint256 fee)
         internal
         returns (uint256 policyIndex)
     {
         if (msg.value == 0) revert ZeroValue();
+        if (identityHash == bytes32(0)) revert ZeroIdentity();
         CellState storage cs = cellStates[h3Cell];
         if (block.timestamp < cs.freezeUntil) revert CellFrozen(cs.freezeUntil);
 
-        uint256 payout = msg.value * multiplierForTier(cs.riskTier);
+        uint256 multiplier = _multiplier(cs);
+        uint256 payout = msg.value * multiplier;
         if (payout > type(uint96).max) revert PayoutOverflow();
+        _reserveCover(identityHash, payout);
 
-        // Read-only use of totalFallbackOwed: no write to a shared slot on the purchase path.
-        uint256 available = address(this).balance - totalFallbackOwed;
-        if (available < payout) revert InsufficientPoolBalance(available, payout);
+        policyIndex = _pushPolicy(h3Cell, beneficiary, recoveryAddress, identityHash, payout, multiplier);
+        cs.policyCount += 1;
+        // forge-lint: disable-next-line(unsafe-typecast) -- payout <= type(uint96).max; uint88 sum is overflow-checked
+        cs.totalExposure += uint88(payout);
 
+        CellPremium storage prem = cellPremiums[h3Cell];
+        // forge-lint: disable-next-line(unsafe-typecast) -- fee < payout <= type(uint96).max
+        prem.protocolFeesPending += uint128(fee);
+        // forge-lint: disable-next-line(unsafe-typecast) -- msg.value - fee < payout <= type(uint96).max
+        prem.lpPremiumPending += uint128(msg.value - fee);
+    }
+
+    function _pushPolicy(
+        uint64 h3Cell,
+        address beneficiary,
+        address recoveryAddress,
+        bytes32 identityHash,
+        uint256 payout,
+        uint256 multiplier
+    ) private returns (uint256 policyIndex) {
         Policy[] storage list = cellPolicies[h3Cell];
         policyIndex = list.length;
         uint8 flags;
@@ -237,25 +341,51 @@ contract ArtciPool {
         list.push(
             Policy({
                 holder: beneficiary,
-                // forge-lint: disable-next-line(unsafe-typecast) -- checked against type(uint96).max above
+                // forge-lint: disable-next-line(unsafe-typecast) -- checked against type(uint96).max by the caller
                 payoutAmount: uint96(payout),
                 createdAt: uint32(block.timestamp),
                 status: uint8(PolicyStatus.Active),
-                flags: flags
+                flags: flags,
+                sponsor: beneficiary == msg.sender ? address(0) : msg.sender,
+                identityHash: identityHash
             })
         );
+        emit PolicyPurchased(
+            h3Cell,
+            beneficiary,
+            identityHash,
+            policyIndex,
+            payout,
+            multiplier,
+            beneficiary == msg.sender ? address(0) : msg.sender
+        );
+    }
 
-        cs.policyCount += 1;
-        // forge-lint: disable-next-line(unsafe-typecast) -- payout <= type(uint96).max (checked above)
-        cs.totalExposure += uint120(payout);
+    /// @dev Solvency guard + per-identity Sybil cap. Reverts before any state is written.
+    function _reserveCover(bytes32 identityHash, uint256 payout) private {
+        uint256 available = address(this).balance - totalFallbackOwed; // includes this premium
+        if (available < payout) revert InsufficientPoolBalance(available, payout);
+        uint256 exposureAfter = totalActiveExposure + payout;
+        if (exposureAfter * BPS > available * SOLVENCY_GUARD_BPS) revert SolvencyGuardActive(exposureAfter, available);
 
-        CellPremium storage prem = cellPremiums[h3Cell];
-        // forge-lint: disable-next-line(unsafe-typecast) -- fee < payout <= type(uint96).max
-        prem.protocolFeesPending += uint128(fee);
-        // forge-lint: disable-next-line(unsafe-typecast) -- msg.value - fee < payout <= type(uint96).max
-        prem.lpPremiumPending += uint128(msg.value - fee);
+        IdentityLedger storage idl = identityLedger[identityHash];
+        uint256 idExposure = uint256(idl.activeExposure) + payout;
+        if (idExposure > maxExposurePerIdentity) {
+            revert IdentityCapExceeded(identityHash, idExposure, maxExposurePerIdentity);
+        }
+        // forge-lint: disable-next-line(unsafe-typecast) -- idExposure <= maxExposurePerIdentity <= balance
+        idl.activeExposure = uint128(idExposure);
+        totalActiveExposure = exposureAfter;
+    }
 
-        emit PolicyPurchased(h3Cell, beneficiary, policyIndex, payout);
+    function _multiplier(CellState storage cs) private view returns (uint256) {
+        if (block.timestamp < cs.aftershockUntil) return AFTERSHOCK_MULTIPLIER;
+        return multiplierForTier(cs.riskTier);
+    }
+
+    /// @notice Cover multiplier a new policy in `h3Cell` gets right now (tier, or 2x in the Omori window).
+    function multiplierForCell(uint64 h3Cell) external view returns (uint256) {
+        return _multiplier(cellStates[h3Cell]);
     }
 
     function multiplierForTier(uint8 tier) public pure returns (uint256) {
@@ -274,7 +404,9 @@ contract ArtciPool {
         if (cells.length == 0) revert EmptyCells();
         if (freezeDuration == 0 || freezeDuration > MAX_FREEZE) revert InvalidFreezeDuration();
         if (processedPWaveEvents[eventId]) revert EventAlreadyProcessed();
-        _verifyQuorum(keccak256(abi.encode(block.chainid, address(this), "PWAVE", eventId, cells, freezeDuration)), sigs);
+        _verifyQuorum(
+            keccak256(abi.encode(block.chainid, address(this), "PWAVE", eventId, cells, freezeDuration)), sigs
+        );
 
         processedPWaveEvents[eventId] = true;
         uint64 until = uint64(block.timestamp) + freezeDuration;
@@ -297,13 +429,17 @@ contract ArtciPool {
         processedEvents[eventId] = true;
         eventTimestamps[eventId] = uint64(block.timestamp);
         uint64 until = uint64(block.timestamp) + SHAKING_FREEZE;
+        // forge-lint: disable-next-line(unsafe-typecast) -- timestamps fit in uint32 until 2106
+        uint32 surgeUntil = uint32(until + aftershockWindow);
         for (uint256 i; i < cells.length; ++i) {
             if (mmiLevels[i] > MAX_MMI) revert InvalidMmi(mmiLevels[i]);
             eventCellMmi[eventId][cells[i]] = mmiLevels[i];
             CellState storage cs = cellStates[cells[i]];
             if (until > cs.freezeUntil) cs.freezeUntil = until;
+            if (surgeUntil > cs.aftershockUntil) cs.aftershockUntil = surgeUntil;
         }
         emit ShakingReported(eventId, cells, mmiLevels);
+        emit AftershockWindow(eventId, cells, surgeUntil);
     }
 
     /// @notice Update hazard-map risk tiers. No owner: only a 2-of-3 oracle quorum, single-use nonce.
@@ -334,6 +470,8 @@ contract ArtciPool {
         uint8 mmi = eventCellMmi[eventId][h3Cell];
         if (mmi < MMI_HALF_PAYOUT) revert MmiBelowThreshold(mmi);
         Batch memory b;
+        b.eventId = eventId;
+        b.mmi = mmi;
         b.rateBps = mmi >= MMI_FULL_PAYOUT ? BPS : BPS / 2;
         b.eventTs = eventTimestamps[eventId];
         b.wait = waitingPeriod;
@@ -369,13 +507,19 @@ contract ArtciPool {
 
         // forge-lint: disable-next-line(unsafe-typecast) -- stop <= cs.policyCount (uint32)
         cs.nextSettleIndex = uint32(stop);
-        cs.totalExposure -= uint120(b.exposureReleased);
+        // forge-lint: disable-next-line(unsafe-typecast) -- released <= cs.totalExposure (uint88)
+        cs.totalExposure -= uint88(b.exposureReleased);
+        totalActiveExposure -= b.exposureReleased;
         if (b.newlyOwed != 0) totalFallbackOwed += b.newlyOwed;
+        if (b.receipts != 0) _recordAudit(eventId, h3Cell, b.receipts, AUDIT_SETTLE, b.paidTotal - b.newlyOwed);
         settled = b.settled;
         emit BatchSettled(eventId, h3Cell, settled, stop, b.paidTotal);
     }
 
     struct Batch {
+        uint64 eventId;
+        uint8 mmi;
+        uint32 receipts;
         uint256 rateBps;
         uint256 eventTs;
         uint256 wait;
@@ -391,20 +535,37 @@ contract ArtciPool {
         if (p.status != uint8(PolicyStatus.Active)) return;
         uint256 payout = p.payoutAmount;
         b.exposureReleased += payout;
+        // One read + one write of the identity slot (release cover, add paid): never via a zero
+        // intermediate, which the EVM would price as a fresh 20k slot write.
+        bytes32 idh = p.identityHash;
+        IdentityLedger memory l = identityLedger[idh];
+        // forge-lint: disable-next-line(unsafe-typecast) -- payout was added to activeExposure at purchase
+        l.activeExposure -= uint128(payout);
         if (uint256(p.createdAt) + b.wait > b.eventTs) {
+            identityLedger[idh] = l;
             emit PolicySkipped(h3Cell, idx);
             return;
         }
         // forge-lint: disable-next-line(divide-before-multiply) -- floor first so the scaled sum can never exceed `available`
         uint256 due = (payout * b.rateBps / BPS) * b.num / b.den;
         b.paidTotal += due;
-        b.newlyOwed += _deliver(p, h3Cell, idx, due);
+        uint256 owed = _deliver(p, h3Cell, idx, due, b);
+        if (owed == 0) {
+            // forge-lint: disable-next-line(unsafe-typecast) -- due <= payout <= type(uint96).max
+            l.totalPaid += uint128(due);
+            ++b.receipts;
+        }
+        identityLedger[idh] = l;
+        b.newlyOwed += owed;
         ++b.settled;
     }
 
     /// @dev Push with a 10k gas stipend; on failure (or when a family recovery address exists)
     ///      the amount is booked to the pull ledger. Returns the amount booked to the ledger.
-    function _deliver(Policy storage p, uint64 h3Cell, uint256 idx, uint256 due) private returns (uint256) {
+    function _deliver(Policy storage p, uint64 h3Cell, uint256 idx, uint256 due, Batch memory b)
+        private
+        returns (uint256)
+    {
         address holder = p.holder;
         address recovery;
         if (p.flags & FLAG_HAS_RECOVERY != 0) {
@@ -413,7 +574,10 @@ contract ArtciPool {
             p.status = uint8(PolicyStatus.Paid);
             (bool ok,) = holder.call{value: due, gas: PUSH_GAS}("");
             if (ok) {
-                emit PolicyPaid(h3Cell, idx, holder, due);
+                // PayoutAuditReceipt replaces v1's PolicyPaid (same payment, more audit data).
+                emit PayoutAuditReceipt(
+                    b.eventId, h3Cell, holder, p.identityHash, p.sponsor, b.mmi, due, uint64(block.timestamp)
+                );
                 return 0;
             }
         }
@@ -425,6 +589,11 @@ contract ArtciPool {
         c.amount += uint128(due);
         c.unlockAt = uint64(block.timestamp) + recoveryDelay;
         if (recovery != address(0)) c.recovery = recovery;
+        c.eventId = b.eventId;
+        c.mmi = b.mmi;
+        c.identityHash = p.identityHash;
+        c.sponsor = p.sponsor;
+        c.h3Cell = h3Cell;
         emit PolicyFallbackPending(h3Cell, idx, holder, due);
         return due;
     }
@@ -450,6 +619,7 @@ contract ArtciPool {
         (bool ok,) = to.call{value: amount}("");
         if (!ok) revert TransferFailed();
         emit FallbackClaimed(msg.sender, to, amount);
+        _auditClaim(c, msg.sender, amount, AUDIT_FALLBACK);
     }
 
     /// @notice A family member registered as recovery address rescues a pending payout after the delay.
@@ -464,6 +634,30 @@ contract ArtciPool {
         (bool ok,) = payable(msg.sender).call{value: amount}("");
         if (!ok) revert TransferFailed();
         emit RecoveryClaimed(beneficiary, msg.sender, amount);
+        _auditClaim(c, beneficiary, amount, AUDIT_RECOVERY);
+    }
+
+    // ─────────────────────────────────────────────────────────────── Audit trail
+
+    function _auditClaim(FallbackClaim storage c, address beneficiary, uint256 amount, uint8 kind) private {
+        bytes32 idh = c.identityHash;
+        // forge-lint: disable-next-line(unsafe-typecast) -- amount <= c.amount (uint128)
+        identityLedger[idh].totalPaid += uint128(amount);
+        emit PayoutAuditReceipt(
+            c.eventId, c.h3Cell, beneficiary, idh, c.sponsor, c.mmi, amount, uint64(block.timestamp)
+        );
+        _recordAudit(c.eventId, c.h3Cell, 1, kind, amount);
+    }
+
+    function _recordAudit(uint64 eventId, uint64 h3Cell, uint32 receipts, uint8 kind, uint256 paid) private {
+        auditReceiptIndex.push(
+            AuditEntry({
+                eventId: eventId, h3Cell: h3Cell, blockNumber: uint64(block.number), receipts: receipts, kind: kind
+            })
+        );
+        auditReceiptCount += receipts;
+        // forge-lint: disable-next-line(unsafe-typecast) -- paid <= contract balance
+        totalAuditedPaid += uint192(paid);
     }
 
     // ─────────────────────────────────────────────────────────────── Protocol revenue
@@ -491,6 +685,39 @@ contract ArtciPool {
     }
 
     // ─────────────────────────────────────────────────────────────── Views
+
+    /// @notice Active cover of an identity across all wallets and cells (Sybil cap input).
+    function identityExposure(bytes32 identityHash) external view returns (uint256) {
+        return identityLedger[identityHash].activeExposure;
+    }
+
+    /// @notice Solvency guard status. `utilizationBps` = active cover / unreserved balance.
+    function solvencyStatus()
+        external
+        view
+        returns (uint256 exposure, uint256 available, uint256 utilizationBps, bool guardActive)
+    {
+        exposure = totalActiveExposure;
+        available = address(this).balance - totalFallbackOwed;
+        utilizationBps = available == 0 ? type(uint256).max : (exposure * BPS) / available;
+        guardActive = utilizationBps >= SOLVENCY_GUARD_BPS;
+    }
+
+    /// @notice Audit summary: receipts emitted, total audited payout, number of index entries.
+    function getAuditSummary() external view returns (uint256 receipts, uint256 totalPaid, uint256 entries) {
+        return (auditReceiptCount, totalAuditedPaid, auditReceiptIndex.length);
+    }
+
+    /// @notice Page through the audit index; each entry names the block holding its receipts' logs.
+    function getAuditIndex(uint256 from, uint256 count) external view returns (AuditEntry[] memory out) {
+        uint256 len = auditReceiptIndex.length;
+        if (from >= len) return out;
+        if (count > len - from) count = len - from;
+        out = new AuditEntry[](count);
+        for (uint256 i; i < count; ++i) {
+            out[i] = auditReceiptIndex[from + i];
+        }
+    }
 
     function getCellPoliciesCount(uint64 h3Cell) external view returns (uint256) {
         return cellPolicies[h3Cell].length;

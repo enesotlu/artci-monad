@@ -4,6 +4,30 @@ export type CellState = {
   nextSettleIndex: number;
   exposureMon: string;
   riskTier: number;
+  aftershockUntil: number;
+  multiplier: number; // current on-chain multiplier for a new policy (tier, or 2x in the Omori window)
+};
+
+export type CitizenState = {
+  id: string;
+  label: string;
+  identityHash: string;
+  exposureMon: string;
+  totalPaidMon: string;
+};
+
+export type AuditReceipt = {
+  eventId: string;
+  h3Cell: string;
+  beneficiary: string;
+  identityHash: string;
+  sponsor: string;
+  mmi: number;
+  amountMon: string;
+  timestamp: number;
+  txHash: string;
+  blockNumber: string;
+  kind: "settle" | "claimFallback" | "claimByRecovery";
 };
 
 export type PoolState = {
@@ -26,6 +50,10 @@ export type PoolState = {
     trackedCells: number;
   };
   demoWallet: { address: string; balanceMon: string };
+  solvency: { exposureMon: string; availableMon: string; utilizationBps: number; guardActive: boolean; guardBps: number };
+  audit: { receipts: number; totalPaidMon: string; entries: number };
+  identity: { capMon: string; citizens: CitizenState[] };
+  aftershockWindowSec: number;
   cells: Record<string, CellState>;
 };
 

@@ -23,6 +23,16 @@ export const ArtciPoolAbi = [
         "internalType": "address"
       },
       {
+        "name": "maxExposurePerIdentity_",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "aftershockWindow_",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
         "name": "initialCells",
         "type": "uint64[]",
         "internalType": "uint64[]"
@@ -34,6 +44,19 @@ export const ArtciPoolAbi = [
       }
     ],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "AFTERSHOCK_MULTIPLIER",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -154,6 +177,19 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "function",
+    "name": "SOLVENCY_GUARD_BPS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "TIER_HIGH",
     "inputs": [],
     "outputs": [
@@ -193,12 +229,82 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "function",
+    "name": "aftershockWindow",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint32",
+        "internalType": "uint32"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "auditReceiptCount",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "auditReceiptIndex",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "eventId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "h3Cell",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "blockNumber",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "receipts",
+        "type": "uint32",
+        "internalType": "uint32"
+      },
+      {
+        "name": "kind",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "buyPolicy",
     "inputs": [
       {
         "name": "h3Cell",
         "type": "uint64",
         "internalType": "uint64"
+      },
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "outputs": [
@@ -228,6 +334,11 @@ export const ArtciPoolAbi = [
         "name": "recoveryAddress",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "outputs": [
@@ -279,6 +390,16 @@ export const ArtciPoolAbi = [
         "name": "flags",
         "type": "uint8",
         "internalType": "uint8"
+      },
+      {
+        "name": "sponsor",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
       }
     ],
     "stateMutability": "view"
@@ -335,13 +456,18 @@ export const ArtciPoolAbi = [
       },
       {
         "name": "totalExposure",
-        "type": "uint120",
-        "internalType": "uint120"
+        "type": "uint88",
+        "internalType": "uint88"
       },
       {
         "name": "riskTier",
         "type": "uint8",
         "internalType": "uint8"
+      },
+      {
+        "name": "aftershockUntil",
+        "type": "uint32",
+        "internalType": "uint32"
       }
     ],
     "stateMutability": "view"
@@ -473,6 +599,105 @@ export const ArtciPoolAbi = [
         "name": "recovery",
         "type": "address",
         "internalType": "address"
+      },
+      {
+        "name": "eventId",
+        "type": "uint64",
+        "internalType": "uint64"
+      },
+      {
+        "name": "mmi",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "sponsor",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "h3Cell",
+        "type": "uint64",
+        "internalType": "uint64"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getAuditIndex",
+    "inputs": [
+      {
+        "name": "from",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "count",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "out",
+        "type": "tuple[]",
+        "internalType": "struct ArtciPool.AuditEntry[]",
+        "components": [
+          {
+            "name": "eventId",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "h3Cell",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "blockNumber",
+            "type": "uint64",
+            "internalType": "uint64"
+          },
+          {
+            "name": "receipts",
+            "type": "uint32",
+            "internalType": "uint32"
+          },
+          {
+            "name": "kind",
+            "type": "uint8",
+            "internalType": "uint8"
+          }
+        ]
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getAuditSummary",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "receipts",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "totalPaid",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "entries",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "stateMutability": "view"
@@ -568,12 +793,87 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "function",
+    "name": "identityExposure",
+    "inputs": [
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "identityLedger",
+    "inputs": [
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "activeExposure",
+        "type": "uint128",
+        "internalType": "uint128"
+      },
+      {
+        "name": "totalPaid",
+        "type": "uint128",
+        "internalType": "uint128"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "lpBalances",
     "inputs": [
       {
         "name": "",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "maxExposurePerIdentity",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "multiplierForCell",
+    "inputs": [
+      {
+        "name": "h3Cell",
+        "type": "uint64",
+        "internalType": "uint64"
       }
     ],
     "outputs": [
@@ -846,6 +1146,60 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "function",
+    "name": "solvencyStatus",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "exposure",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "available",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "utilizationBps",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "guardActive",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "totalActiveExposure",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "totalAuditedPaid",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint192",
+        "internalType": "uint192"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "totalFallbackOwed",
     "inputs": [],
     "outputs": [
@@ -927,6 +1281,31 @@ export const ArtciPoolAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "AftershockWindow",
+    "inputs": [
+      {
+        "name": "eventId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
+      {
+        "name": "cells",
+        "type": "uint64[]",
+        "indexed": false,
+        "internalType": "uint64[]"
+      },
+      {
+        "name": "until",
+        "type": "uint32",
+        "indexed": false,
+        "internalType": "uint32"
+      }
+    ],
+    "anonymous": false
   },
   {
     "type": "event",
@@ -1036,8 +1415,14 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "event",
-    "name": "PolicyFallbackPending",
+    "name": "PayoutAuditReceipt",
     "inputs": [
+      {
+        "name": "eventId",
+        "type": "uint64",
+        "indexed": true,
+        "internalType": "uint64"
+      },
       {
         "name": "h3Cell",
         "type": "uint64",
@@ -1045,29 +1430,47 @@ export const ArtciPoolAbi = [
         "internalType": "uint64"
       },
       {
-        "name": "policyIndex",
-        "type": "uint256",
-        "indexed": true,
-        "internalType": "uint256"
-      },
-      {
-        "name": "holder",
+        "name": "beneficiary",
         "type": "address",
         "indexed": true,
         "internalType": "address"
+      },
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "indexed": false,
+        "internalType": "bytes32"
+      },
+      {
+        "name": "sponsor",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      },
+      {
+        "name": "mmi",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
       },
       {
         "name": "amount",
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
+      },
+      {
+        "name": "timestamp",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
       }
     ],
     "anonymous": false
   },
   {
     "type": "event",
-    "name": "PolicyPaid",
+    "name": "PolicyFallbackPending",
     "inputs": [
       {
         "name": "h3Cell",
@@ -1113,6 +1516,12 @@ export const ArtciPoolAbi = [
         "internalType": "address"
       },
       {
+        "name": "identityHash",
+        "type": "bytes32",
+        "indexed": true,
+        "internalType": "bytes32"
+      },
+      {
         "name": "policyIndex",
         "type": "uint256",
         "indexed": false,
@@ -1123,6 +1532,18 @@ export const ArtciPoolAbi = [
         "type": "uint256",
         "indexed": false,
         "internalType": "uint256"
+      },
+      {
+        "name": "multiplier",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "sponsor",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
       }
     ],
     "anonymous": false
@@ -1279,6 +1700,27 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "error",
+    "name": "IdentityCapExceeded",
+    "inputs": [
+      {
+        "name": "identityHash",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "exposure",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "cap",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "InsufficientPoolBalance",
     "inputs": [
       {
@@ -1394,6 +1836,22 @@ export const ArtciPoolAbi = [
   },
   {
     "type": "error",
+    "name": "SolvencyGuardActive",
+    "inputs": [
+      {
+        "name": "exposureAfter",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "available",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
     "name": "TransferFailed",
     "inputs": []
   },
@@ -1411,6 +1869,11 @@ export const ArtciPoolAbi = [
   {
     "type": "error",
     "name": "ZeroBeneficiary",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroIdentity",
     "inputs": []
   },
   {

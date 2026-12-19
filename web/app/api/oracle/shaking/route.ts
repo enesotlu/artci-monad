@@ -51,7 +51,7 @@ export async function POST(req: Request) {
       const totalMs = Math.round(performance.now() - t0);
 
       const logs = parseEventLogs({ abi: ArtciPoolAbi, logs: settle.receipt.logs });
-      const paid = logs.filter((l) => l.eventName === "PolicyPaid");
+      const receipts = logs.flatMap((l) => (l.eventName === "PayoutAuditReceipt" ? [l.args] : []));
       const pending = logs.filter((l) => l.eventName === "PolicyFallbackPending");
       const batch = logs.find((l) => l.eventName === "BatchSettled");
       return Response.json({
@@ -63,7 +63,14 @@ export async function POST(req: Request) {
         signers: ["oracle1", "oracle2"],
         report: report.result,
         settle: settle.result,
-        paidPolicies: paid.length,
+        paidPolicies: receipts.length,
+        auditReceipts: receipts.map((r) => ({
+          beneficiary: r.beneficiary,
+          identityHash: r.identityHash,
+          sponsor: r.sponsor,
+          mmi: Number(r.mmi),
+          amountMon: formatEther(r.amount),
+        })),
         fallbackPending: pending.length,
         paidTotalMon: batch && batch.eventName === "BatchSettled" ? formatEther(batch.args.paidTotal) : "0",
         holder: getCtx().deployer.address,

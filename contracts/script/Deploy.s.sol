@@ -10,8 +10,11 @@ import {ArtciNaiveBenchmark} from "../src/ArtciNaiveBenchmark.sol";
 ///
 /// Required env: DEPLOYER_PRIVATE_KEY, ORACLE_1_PRIVATE_KEY, ORACLE_2_PRIVATE_KEY, ORACLE_3_PRIVATE_KEY
 /// Optional env: WAITING_PERIOD (s, default 0 for a fluid demo), RECOVERY_DELAY (s, default 86400),
+///               MAX_EXPOSURE_PER_IDENTITY_WEI (default 0.25 MON), AFTERSHOCK_WINDOW (s, default 72h),
 ///               PROTOCOL_FEE_RECIPIENT (default deployer), POOL_LIQUIDITY_WEI (default 1 MON),
-///               BENCHMARK_LIQUIDITY_WEI (default 0.5 MON)
+///               BENCHMARK_LIQUIDITY_WEI (default 0.5 MON),
+///               EXISTING_BENCHMARK (address: reuse a deployed ArtciNaiveBenchmark instead of deploying one),
+///               DEPLOYMENT_FILE (default "<chainId>.json")
 contract Deploy is Script {
     // Real H3 resolution-5 cells (h3-js latLngToCell(lat, lng, 5)).
     uint64 internal constant KAYSERI = 599771591739441151; // 852d115bfffffff (medium, default)
@@ -26,18 +29,35 @@ contract Deploy is Script {
     function run() external returns (ArtciPool pool, ArtciNaiveBenchmark bench) {
         uint256 deployerPk = vm.envUint("DEPLOYER_PRIVATE_KEY");
         address deployer = vm.addr(deployerPk);
+        uint256 poolLiquidity = vm.envOr("POOL_LIQUIDITY_WEI", uint256(1 ether));
+        uint256 benchLiquidity = vm.envOr("BENCHMARK_LIQUIDITY_WEI", uint256(0.5 ether));
+        address existingBench = vm.envOr("EXISTING_BENCHMARK", address(0));
+
+        vm.startBroadcast(deployerPk);
+        pool = _newPool(deployer);
+        if (poolLiquidity != 0) pool.depositLiquidity{value: poolLiquidity}();
+        if (existingBench == address(0)) {
+            bench = new ArtciNaiveBenchmark();
+            if (benchLiquidity != 0) bench.depositLiquidity{value: benchLiquidity}();
+        } else {
+            bench = ArtciNaiveBenchmark(existingBench);
+        }
+        vm.stopBroadcast();
+
+        console2.log("chainId            :", block.chainid);
+        console2.log("ArtciPool          :", address(pool));
+        console2.log("ArtciNaiveBenchmark:", address(bench));
+        _writeDeployment(pool, bench, deployer, poolLiquidity);
+    }
+
+    function _newPool(address deployer) internal returns (ArtciPool) {
         address[3] memory oracles = [
             vm.addr(vm.envUint("ORACLE_1_PRIVATE_KEY")),
             vm.addr(vm.envUint("ORACLE_2_PRIVATE_KEY")),
             vm.addr(vm.envUint("ORACLE_3_PRIVATE_KEY"))
         ];
-        uint32 waitingPeriod = uint32(vm.envOr("WAITING_PERIOD", uint256(0)));
-        uint32 recoveryDelay = uint32(vm.envOr("RECOVERY_DELAY", uint256(86_400)));
-        address feeRecipient = vm.envOr("PROTOCOL_FEE_RECIPIENT", deployer);
-        uint256 poolLiquidity = vm.envOr("POOL_LIQUIDITY_WEI", uint256(1 ether));
-        uint256 benchLiquidity = vm.envOr("BENCHMARK_LIQUIDITY_WEI", uint256(0.5 ether));
-
         // Initial hazard tiers (AFAD hazard map inspired): 1 = low (8x), 2 = high / fault line (3x).
+        // Kayseri / Ankara keep the default medium tier (5x).
         uint64[] memory cells = new uint64[](6);
         uint8[] memory tiers = new uint8[](6);
         (cells[0], tiers[0]) = (KONYA, 1);
@@ -46,18 +66,16 @@ contract Deploy is Script {
         (cells[3], tiers[3]) = (HATAY, 2);
         (cells[4], tiers[4]) = (KAHRAMANMARAS, 2);
         (cells[5], tiers[5]) = (IZMIR, 2);
-
-        vm.startBroadcast(deployerPk);
-        pool = new ArtciPool(oracles, waitingPeriod, recoveryDelay, feeRecipient, cells, tiers);
-        bench = new ArtciNaiveBenchmark();
-        if (poolLiquidity != 0) pool.depositLiquidity{value: poolLiquidity}();
-        if (benchLiquidity != 0) bench.depositLiquidity{value: benchLiquidity}();
-        vm.stopBroadcast();
-
-        console2.log("chainId            :", block.chainid);
-        console2.log("ArtciPool          :", address(pool));
-        console2.log("ArtciNaiveBenchmark:", address(bench));
-        _writeDeployment(pool, bench, deployer, poolLiquidity);
+        return new ArtciPool(
+            oracles,
+            uint32(vm.envOr("WAITING_PERIOD", uint256(0))),
+            uint32(vm.envOr("RECOVERY_DELAY", uint256(86_400))),
+            vm.envOr("PROTOCOL_FEE_RECIPIENT", deployer),
+            vm.envOr("MAX_EXPOSURE_PER_IDENTITY_WEI", uint256(0.25 ether)),
+            uint32(vm.envOr("AFTERSHOCK_WINDOW", uint256(72 hours))),
+            cells,
+            tiers
+        );
     }
 
     function _writeDeployment(ArtciPool pool, ArtciNaiveBenchmark bench, address deployer, uint256 poolLiquidity)
@@ -70,11 +88,15 @@ contract Deploy is Script {
         vm.serializeUint(k, "waitingPeriod", pool.waitingPeriod());
         vm.serializeUint(k, "recoveryDelay", pool.recoveryDelay());
         vm.serializeUint(k, "poolLiquidityWei", poolLiquidity);
+        vm.serializeUint(k, "maxExposurePerIdentity", pool.maxExposurePerIdentity());
+        vm.serializeUint(k, "aftershockWindow", pool.aftershockWindow());
+        vm.serializeUint(k, "deployBlock", block.number);
         vm.serializeAddress(k, "oracle1", pool.oracle1());
         vm.serializeAddress(k, "oracle2", pool.oracle2());
         vm.serializeAddress(k, "oracle3", pool.oracle3());
         vm.serializeAddress(k, "ArtciNaiveBenchmark", address(bench));
         string memory json = vm.serializeAddress(k, "ArtciPool", address(pool));
-        vm.writeJson(json, string.concat("./deployments/", vm.toString(block.chainid), ".json"));
+        string memory file = vm.envOr("DEPLOYMENT_FILE", string.concat(vm.toString(block.chainid), ".json"));
+        vm.writeJson(json, string.concat("./deployments/", file));
     }
 }

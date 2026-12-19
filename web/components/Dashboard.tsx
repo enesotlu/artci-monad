@@ -10,7 +10,7 @@ import Reserve from "./Reserve";
 const TABS = [
   { key: "live", label: "1 · Canlı Kayseri", sub: "300ms front-run kilidi & ödeme" },
   { key: "feb6", label: "2 · 6 Şubat Replay & MIP-8", sub: "gerçek USGS + 91 testnet tx" },
-  { key: "reserve", label: "3 · Şeffaf Rezerv & Gelecek", sub: "ownerless · solvency · sınırlar" },
+  { key: "reserve", label: "3 · Şeffaf Rezerv & Gelecek", sub: "ownerless · MASAK denetim defteri · sınırlar" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["key"];

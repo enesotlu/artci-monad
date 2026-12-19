@@ -1,7 +1,6 @@
 # ARTÇI — Monad Blitz Kayseri v2 Submission
 
-> Copy each block into the matching field on blitz.devnads.com. Fill in the two `<…>` fields yourself
-> (team, live demo URL). Every number below comes from real Monad Testnet transactions or `forge test`
+> Copy each block into the matching field on blitz.devnads.com. Fill in the `<…>` team field yourself. Every number below comes from real Monad Testnet transactions or `forge test`
 > output in this repo.
 
 ---
@@ -16,7 +15,7 @@
 
 **GitHub:** https://github.com/enesotlu/artci-monad
 
-**Live demo:** <Vercel URL>
+**Live demo:** https://artci-monad.vercel.app
 
 ### Short description
 
@@ -64,9 +63,28 @@ rebuilds the house; ARTÇI covers food, shelter and transport in the first 72 ho
   dashboard.
 - **Push payouts with a pull fallback**, batched settlement, and a transient reentrancy guard.
 
+### v2 additions (compliance and risk controls)
+
+- **KVKK-safe identity:** `buyPolicy(h3Cell, identityHash)` / `buyPolicyFor(…, identityHash)`, where
+  `identityHash = keccak256(national id ‖ salt)`. The raw ID never touches the chain. The KYC provider keeps
+  the salt and can prove who was paid by recomputing the hash.
+- **Sybil cap:** `identityExposure(bytes32)` tracks one identity's active cover across all wallets. Above the
+  immutable `maxExposurePerIdentity` (0.25 MON) a purchase reverts with `IdentityCapExceeded`.
+- **State / MASAK audit trail:** every push payout, `claimFallback` and `claimByRecovery` emits
+  `PayoutAuditReceipt(eventId, h3Cell, beneficiary, identityHash, sponsor, mmi, amount, timestamp)`, and the
+  contract keeps an on-chain index (`getAuditSummary`, `getAuditIndex`). The dashboard shows the audit log
+  and exports an official report as CSV or JSON.
+- **Solvency Guard:** if active exposure would exceed 85% of the free balance, new sales stop with
+  `SolvencyGuardActive`. `depositLiquidity` always stays open.
+- **Omori aftershock pricing:** for 72 h after the post-report lock, new policies in that cell get a fixed
+  **2x** multiplier instead of the tier multiplier.
+
 ### Verified contracts (Monad Testnet, chain 10143, Sourcify exact_match)
 
-- ArtciPool: `0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd`
+- **ArtciPool v2 (live):** `0x7e225181d094E716160f14e08ae144b6975B246E`
+  - https://testnet.monadvision.com/address/0x7e225181d094E716160f14e08ae144b6975B246E
+  - https://sourcify-api-monad.blockvision.org/v2/contract/10143/0x7e225181d094E716160f14e08ae144b6975B246E
+- ArtciPool v1 (the contract behind the replay and MIP-8 benchmarks): `0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd`
   - https://testnet.monadvision.com/address/0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd
   - https://sourcify-api-monad.blockvision.org/v2/contract/10143/0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd
 - ArtciNaiveBenchmark (benchmark only): `0x288E15470D4fB69c9B1f7bFb59064CF3c14BE92a`
@@ -75,7 +93,15 @@ rebuilds the house; ARTÇI covers food, shelter and transport in the first 72 ho
 
 ### Proof
 
-- **30/30 Foundry tests** pass (27 from the spec + 3 hardening tests).
+- **35/35 Foundry tests** pass on v2, including compliance, Sybil, solvency guard and Omori tests (v1: 30/30).
+- v2 gas (forge `--isolate`): a purchase is still **31.8%** cheaper than the naive layout (148,991 vs 218,598).
+  Settlement costs **34.7% more** than naive because of the audit receipt and identity ledger (100 policies:
+  3,220,264 vs 2,391,191). One transaction settles 900 policies in 28.1M gas (about 960 fit under 30M).
+- v2 live on testnet:
+  - Sybil attempt REVERT `IdentityCapExceeded`: [0x6661…11ba](https://testnet.monadvision.com/tx/0x6661ffbc4689eb154de66b39450e4383801b2451edf37e54cd0c4887fdcf11ba)
+  - Front-run REVERT `CellFrozen`: [0x494c…59d6](https://testnet.monadvision.com/tx/0x494c4a0cf3f6399865c59ca056e63f5eb340acb720a98822880b3eb4f6a159d6)
+  - Payout with `PayoutAuditReceipt`: [0xfa5c…d023](https://testnet.monadvision.com/tx/0xfa5c8c1d7d7c7956c814a04be623459e6354cf023af812831eb4b7e71a06d023)
+- The testnet benchmark numbers below (44.0% purchase, 34.85% settlement, 42.8% end to end) were measured on v1.
 - **190+ real testnet transactions:**
   - 91 in the 6 February 2023 replay
   - 89 in the tight settlement benchmark
@@ -83,7 +109,7 @@ rebuilds the house; ARTÇI covers food, shelter and transport in the first 72 ho
   - 8 in the gas probe
 - The 6 February 2023 replay uses real USGS ShakeMap data (M7.8 us6000jllz + M7.5 us6000jlqa): 1,239 H3
   cells, 316 of them at MMI VII+.
-- Live UI flow:
+- Live UI flow (v1):
   - Buy: [0xf460…cf16](https://testnet.monadvision.com/tx/0xf46030c1a04e3071a88b420da23e8d7761c9a0fbb4f87d4c5c232cdda1bfcf16)
   - P-wave freeze: [0x938e…89f4](https://testnet.monadvision.com/tx/0x938e70eb144ea8b5900652ff09475b8d816daf07dd4a40d719b516a0cca689f4)
   - Front-run REVERT: [0xa1e9…c64f](https://testnet.monadvision.com/tx/0xa1e9669db18f2e063caa18327ade207ff0e45134e0887a1d71dd3bb4c114c64f)
@@ -103,6 +129,10 @@ Solidity 0.8.30 (Prague), Foundry, viem, Next.js 16, Tailwind v4, Leaflet, h3-js
 - There is no LP withdrawal yet.
 - The Kayseri M6.2 event in the demo is simulated.
 - The demo API signs with a server wallet and only allows the 19 Kayseri cells.
+- The identity hash is the KYC provider's attestation: the contract cannot stop one person getting a second
+  hash with a different salt, so the Sybil cap relies on the KYC provider. Demo identities are fictional.
+- v2's compliance layer makes settlement more expensive than the naive layout; cells above ~960 policies
+  settle in two batches.
 
 ### Roadmap
 
@@ -123,7 +153,7 @@ Solidity 0.8.30 (Prague), Foundry, viem, Next.js 16, Tailwind v4, Leaflet, h3-js
 
 **GitHub:** https://github.com/enesotlu/artci-monad
 
-**Canlı demo:** <Vercel URL>
+**Canlı demo:** https://artci-monad.vercel.app
 
 ### Kısa açıklama
 
@@ -172,9 +202,28 @@ yiyecek, barınma ve ulaşım ihtiyacını karşılar.
   canlıdır.
 - **Push ödeme ve pull fallback**, toplu settle ve transient reentrancy koruması.
 
+### v2 eklemeleri (uyum ve risk kontrolleri)
+
+- **KVKK uyumlu kimlik:** `buyPolicy(h3Cell, identityHash)` / `buyPolicyFor(…, identityHash)`;
+  `identityHash = keccak256(TCKN ‖ salt)`. Ham kimlik zincire hiç yazılmaz. Salt KYC kurumunda kalır; kurum
+  hash'i yeniden üreterek kime ödeme yapıldığını kanıtlar.
+- **Sybil tavanı:** `identityExposure(bytes32)` bir kimliğin tüm cüzdanlardaki aktif teminatını tutar.
+  Değişmez `maxExposurePerIdentity` (0,25 MON) aşılırsa alım `IdentityCapExceeded` ile revert eder.
+- **Devlet / MASAK denetim izi:** her push ödeme, `claimFallback` ve `claimByRecovery`
+  `PayoutAuditReceipt(eventId, h3Cell, beneficiary, identityHash, sponsor, mmi, amount, timestamp)` yayar;
+  kontrat zincir üstü bir indeks tutar (`getAuditSummary`, `getAuditIndex`). Panel denetim defterini gösterir
+  ve resmi raporu CSV veya JSON olarak indirir.
+- **Solvency Guard:** aktif maruziyet serbest bakiyenin %85'ini aşacaksa yeni satış `SolvencyGuardActive`
+  ile durur. `depositLiquidity` her zaman açıktır.
+- **Omori artçı fiyatlaması:** rapor sonrası kilitten itibaren 72 saat boyunca o hücredeki yeni poliçeler
+  risk kademesi yerine sabit **2x** teminat alır.
+
 ### Doğrulanmış kontratlar (Monad Testnet, chain 10143, Sourcify exact_match)
 
-- ArtciPool: `0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd`
+- **ArtciPool v2 (canlı):** `0x7e225181d094E716160f14e08ae144b6975B246E`
+  - https://testnet.monadvision.com/address/0x7e225181d094E716160f14e08ae144b6975B246E
+  - https://sourcify-api-monad.blockvision.org/v2/contract/10143/0x7e225181d094E716160f14e08ae144b6975B246E
+- ArtciPool v1 (replay ve MIP-8 benchmark'larının kontratı): `0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd`
   - https://testnet.monadvision.com/address/0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd
   - https://sourcify-api-monad.blockvision.org/v2/contract/10143/0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd
 - ArtciNaiveBenchmark (yalnızca karşılaştırma): `0x288E15470D4fB69c9B1f7bFb59064CF3c14BE92a`
@@ -183,7 +232,15 @@ yiyecek, barınma ve ulaşım ihtiyacını karşılar.
 
 ### Kanıt
 
-- **30/30 Foundry testi** geçiyor (27 şartname testi + 3 sağlamlaştırma testi).
+- v2'de **35/35 Foundry testi** geçiyor; uyum, Sybil, solvency guard ve Omori testleri dahil (v1: 30/30).
+- v2 gas (forge `--isolate`): alım hâlâ naiften **%31,8** ucuz (148.991 vs 218.598). Settle, denetim makbuzu ve
+  kimlik defteri yüzünden naiften **%34,7 pahalı** (100 poliçe: 3.220.264 vs 2.391.191). Tek tx 900 poliçeyi
+  28,1M gas'ta öder (30M altına ~960 poliçe sığar).
+- v2 testnet'te canlı: Sybil denemesi REVERT `IdentityCapExceeded`
+  ([0x6661…11ba](https://testnet.monadvision.com/tx/0x6661ffbc4689eb154de66b39450e4383801b2451edf37e54cd0c4887fdcf11ba)),
+  front-run REVERT `CellFrozen` ([0x494c…59d6](https://testnet.monadvision.com/tx/0x494c4a0cf3f6399865c59ca056e63f5eb340acb720a98822880b3eb4f6a159d6)),
+  `PayoutAuditReceipt`'li ödeme ([0xfa5c…d023](https://testnet.monadvision.com/tx/0xfa5c8c1d7d7c7956c814a04be623459e6354cf023af812831eb4b7e71a06d023)).
+- Aşağıdaki testnet benchmark sayıları (%44,0 alım, %34,85 settle, %42,8 uçtan uca) v1 kontratında ölçüldü.
 - **190'dan fazla gerçek testnet işlemi:**
   - 91'i 6 Şubat 2023 replay'inde
   - 89'u sıkı limitli settle ölçümünde
@@ -206,6 +263,9 @@ Solidity 0.8.30 (Prague), Foundry, viem, Next.js 16, Tailwind v4, Leaflet, h3-js
 - LP için çekim fonksiyonu henüz yok.
 - Demodaki Kayseri M6.2 olayı simülasyondur.
 - Demo API'si sunucu cüzdanıyla imzalar ve yalnızca 19 Kayseri hücresine izin verir.
+- Kimlik hash'i KYC kurumunun beyanıdır: kontrat aynı kişinin farklı salt ile ikinci hash almasını
+  engelleyemez; Sybil tavanı KYC kurumuna dayanır. Demo kimlikleri kurgusaldır.
+- v2 uyum katmanı settle'ı naiften pahalı yapar; ~960 poliçeden kalabalık hücreler 2 batch'te ödenir.
 
 ### Yol haritası
 

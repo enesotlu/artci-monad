@@ -217,7 +217,7 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
 
           {tight && (
             <Card
-              title={`Settle · sıkı gas limiti (gerçek yürütme) · ${tight.totalTx} gerçek tx`}
+              title={`Settle · sıkı gas limiti (gerçek yürütme) · ${tight.totalTx} gerçek tx · ArtciPool v1`}
               right={
                 <Badge tone={tight.allPayoutsPushedAndVerified ? "ok" : "quake"}>
                   {tight.allPayoutsPushedAndVerified ? `${tightPolicies} + ${tightPolicies} ödeme push · doğrulandı` : "doğrulanamadı"}
@@ -271,7 +271,7 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
 
           <div className="grid gap-4 xl:grid-cols-2">
             <Card
-              title={`Canlı testnet benchmark · ${bench.totalTx} gerçek tx`}
+              title={`Canlı testnet benchmark · ${bench.totalTx} gerçek tx · ArtciPool v1`}
               right={<Badge tone="cyan">{new Date(bench.generatedAt).toLocaleString("tr-TR")}</Badge>}
             >
               <div className="flex flex-col gap-5">
@@ -290,6 +290,11 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
                 Aynı hücreler, aynı prim, aynı sahip cüzdan, tx tx sırayla. Monad, beyan edilen gas limitini faturalar ve
                 makbuzda gasUsed = limit döner; limit = düğümün eth_estimateGas × 1,05. Naive kontrat MMI&apos;yı parametre
                 alır (oracle kontrolü yok) — bu, naive&apos;in lehinedir. Düğüm tahminine göre tasarruf: %{b.savingsPct.endToEndByNodeEstimate}.
+              </p>
+              <p className="mt-2 rounded-lg border border-line bg-panel-2 p-2 text-xs leading-relaxed text-muted">
+                <b className="text-white">v2 notu:</b> Bu ölçümler v1 kontratına aittir. Canlı v2 (KVKK kimlik hash&apos;i, Sybil
+                tavanı, denetim makbuzu, solvency guard) forge --isolate ölçümünde alımda naiften hâlâ %31,8 ucuz (148.991 vs 218.598
+                gas), settle&apos;da ise uyum kaydı yüzünden %34,7 pahalı (100 poliçe: 3,22M vs 2,39M gas).
               </p>
             </Card>
 
@@ -358,7 +363,7 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
                 </li>
               </ul>
             </Card>
-            <Card title={`Gerçek MMI ile ödeme · rapordan son ödemeye ${fmt(bench.reportToLastPayoutMs)} ms`}>
+            <Card title={`Gerçek MMI ile ödeme (v1) · rapordan son ödemeye ${fmt(bench.reportToLastPayoutMs)} ms`}>
               <table className="w-full text-sm">
                 <tbody className="font-mono">
                   {bench.payouts.map((p) => (

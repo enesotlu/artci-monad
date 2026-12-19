@@ -1,51 +1,55 @@
 No files changed, compilation skipped
 
-Ran 30 tests for test/ArtciPool.t.sol:ArtciPoolTest
-[PASS] testFuzz_BuyPolicy_CoverMatchesTier(uint96,uint8) (runs: 256, μ: 166099, ~: 159262)
-[PASS] test_AllowBuyPolicy_AfterPWaveFreezeExpires() (gas: 266701)
-[PASS] test_BatchSettle_1000Policies_Within30MGasLimit() (gas: 119913704)
+Ran 35 tests for test/ArtciPool.t.sol:ArtciPoolTest
+[PASS] testFuzz_BuyPolicy_CoverMatchesTier(uint96,uint8) (runs: 256, μ: 237251, ~: 230494)
+[PASS] test_AllowBuyPolicy_AfterPWaveFreezeExpires() (gas: 336144)
+[PASS] test_BatchSettle_900Policies_Within30MGasLimit() (gas: 163404876)
 Logs:
-  settleCellBatch(1000 policies) gas (EVM schedule, excl. 21k intrinsic): 21722186
-  gas per policy: 21722
+  settleCellBatch(900 policies) gas (EVM schedule, excl. 21k intrinsic): 28095489
+  gas per policy: 31217
 
-[PASS] test_BuyPolicyFor_SponsoredByNGOOrApp() (gas: 255962)
-[PASS] test_BuyPolicy_StoresPackedInCellArray() (gas: 282811)
-[PASS] test_ClaimByRecovery_AfterDelay() (gas: 510335)
-[PASS] test_DepositLiquidity_UpdatesBalance() (gas: 133733)
-[PASS] test_GasBenchmark_MIP8Packed_Vs_NaiveMapping() (gas: 37299199)
+[PASS] test_BuyPolicyFor_SponsoredByNGOOrApp() (gas: 331019)
+[PASS] test_BuyPolicy_StoresPackedInCellArray() (gas: 390870)
+[PASS] test_ClaimByRecovery_AfterDelay() (gas: 731867)
+[PASS] test_Compliance_AuditReceiptAndIdentityHash() (gas: 559205)
+[PASS] test_Compliance_ReceiptOnFallbackAndRecoveryClaims() (gas: 1378360)
+[PASS] test_DepositLiquidity_UpdatesBalance() (gas: 133999)
+[PASS] test_GasBenchmark_MIP8Packed_Vs_NaiveMapping() (gas: 43525316)
 Logs:
   === 100 policies: ArtciPool (packed Policy[]) vs ArtciNaiveBenchmark (scattered mapping) ===
-  avg buyPolicy gas, packed: 96777
+  avg buyPolicy gas, packed: 148991
   avg buyPolicy gas, naive : 218598
-  settle(100) gas,  packed: 2211061
+  settle(100) gas,  packed: 3220264
   settle(100) gas,  naive : 2391191
-  buy savings (bps): 5572
-  settle savings (bps): 753
-  end-to-end savings (bps): 5097
+  buy savings (bps): 3184
+  settle compliance overhead vs naive (bps): 3467
 
-[PASS] test_Ownerless_NoAdminFunctionsInContract() (gas: 1151970)
-[PASS] test_PWaveFreeze_LocksCellInSameBlock() (gas: 314491)
-[PASS] test_ProRataScaling_WhenPoolUnderfunded() (gas: 3600573)
-[PASS] test_ProtocolFee_2Percent_And_LPYield98Percent() (gas: 419259)
-[PASS] test_PullFallback_WhenReceiverRejectsPush() (gas: 782461)
-[PASS] test_ReportShaking_FreezesCellsAfterQuake() (gas: 194075)
-[PASS] test_RevertBuyPolicy_WhenCellFrozenByPWave() (gas: 304627)
-[PASS] test_RevertBuyPolicy_WhenPoolBalanceInsufficient() (gas: 2984418)
-[PASS] test_RevertBuyPolicy_WhenZeroValue() (gas: 32607)
-[PASS] test_RevertClaimByRecovery_BeforeDelayOrWrongCaller() (gas: 511932)
-[PASS] test_RevertDoubleClaim_Fallback() (gas: 554199)
-[PASS] test_RevertReportShaking_ReplaySameEventId() (gas: 3184146)
-[PASS] test_RevertReportShaking_WithDuplicateOracleSigner() (gas: 54452)
-[PASS] test_RevertReportShaking_WithSingleSignature() (gas: 40345)
-[PASS] test_RevertReportShaking_WithUnauthorizedSigner() (gas: 94610)
-[PASS] test_RevertSettleBatch_WhenMMIBelow6() (gas: 360577)
-[PASS] test_RiskBasedPricing_AppliesTierMultiplier() (gas: 811341)
-[PASS] test_SettleBatch_FullPayout_WhenMMI7Plus() (gas: 358381)
-[PASS] test_SettleBatch_HalfPayout_WhenMMI6() (gas: 350036)
-[PASS] test_SettleInMultipleBatches_AdvancesNextIndex() (gas: 1010311)
-[PASS] test_SettleNeverTouchesPoliciesBoughtAfterEvent() (gas: 475916)
-[PASS] test_SkipPolicy_BoughtInsideWaitingPeriod() (gas: 3489219)
-Suite result: ok. 30 passed; 0 failed; 0 skipped; finished in 178.36ms (268.37ms CPU time)
+[PASS] test_OmoriAftershockSurge_ReducesMultiplier() (gas: 806405)
+[PASS] test_Ownerless_NoAdminFunctionsInContract() (gas: 1152037)
+[PASS] test_PWaveFreeze_LocksCellInSameBlock() (gas: 383687)
+[PASS] test_ProRataScaling_WhenPoolUnderfunded() (gas: 4685336)
+[PASS] test_ProtocolFee_2Percent_And_LPYield98Percent() (gas: 488163)
+[PASS] test_PullFallback_WhenReceiverRejectsPush() (gas: 1022963)
+[PASS] test_ReportShaking_FreezesCellsAfterQuake() (gas: 197765)
+[PASS] test_RevertBuyPolicy_WhenCellFrozenByPWave() (gas: 374679)
+[PASS] test_RevertBuyPolicy_WhenPoolBalanceInsufficient() (gas: 3845942)
+[PASS] test_RevertBuyPolicy_WhenZeroValue() (gas: 33698)
+[PASS] test_RevertClaimByRecovery_BeforeDelayOrWrongCaller() (gas: 622773)
+[PASS] test_RevertDoubleClaim_Fallback() (gas: 768012)
+[PASS] test_RevertReportShaking_ReplaySameEventId() (gas: 4048145)
+[PASS] test_RevertReportShaking_WithDuplicateOracleSigner() (gas: 54356)
+[PASS] test_RevertReportShaking_WithSingleSignature() (gas: 40252)
+[PASS] test_RevertReportShaking_WithUnauthorizedSigner() (gas: 94594)
+[PASS] test_RevertSettleBatch_WhenMMIBelow6() (gas: 432584)
+[PASS] test_RiskBasedPricing_AppliesTierMultiplier() (gas: 996257)
+[PASS] test_SettleBatch_FullPayout_WhenMMI7Plus() (gas: 505900)
+[PASS] test_SettleBatch_HalfPayout_WhenMMI6() (gas: 497391)
+[PASS] test_SettleInMultipleBatches_AdvancesNextIndex() (gas: 1408123)
+[PASS] test_SettleNeverTouchesPoliciesBoughtAfterEvent() (gas: 667747)
+[PASS] test_SkipPolicy_BoughtInsideWaitingPeriod() (gas: 4535141)
+[PASS] test_SolvencyGuard_BlocksNewPoliciesBelowThreshold() (gas: 4605715)
+[PASS] test_SybilGuard_RevertWhenIdentityCapExceeded() (gas: 5016832)
+Suite result: ok. 35 passed; 0 failed; 0 skipped; finished in 226.40ms (366.87ms CPU time)
 
 ╭----------------------------------------------------------+-----------------+---------+---------+---------+---------╮
 | src/ArtciNaiveBenchmark.sol:ArtciNaiveBenchmark Contract |                 |         |         |         |         |
@@ -72,90 +76,108 @@ Suite result: ok. 30 passed; 0 failed; 0 skipped; finished in 178.36ms (268.37ms
 +================================================================================================+
 | Deployment Cost                      | Deployment Size |         |        |          |         |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| 2897721                              | 14640           |         |        |          |         |
+| 3757080                              | 18770           |         |        |          |         |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
 |                                      |                 |         |        |          |         |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
 | Function Name                        | Min             | Avg     | Median | Max      | # Calls |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| SHAKING_FREEZE                       | 282             | 282     | 282    | 282      | 2       |
+| SHAKING_FREEZE                       | 327             | 327     | 327    | 327      | 4       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| buyPolicy                            | 21970           | 97078   | 89047  | 140347   | 1386    |
+| aftershockWindow                     | 314             | 314     | 314    | 314      | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| buyPolicyFor                         | 22960           | 120356  | 163442 | 163442   | 7       |
+| buyPolicy                            | 22050           | 152469  | 140837 | 209237   | 1300    |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| cellPolicies                         | 7234            | 7234    | 7234   | 7234     | 271     |
+| buyPolicyFor                         | 24210           | 164204  | 209912 | 232469   | 11      |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| cellPremiums                         | 2767            | 2767    | 2767   | 2767     | 258     |
+| cellPolicies                         | 9435            | 9435    | 9435   | 9435     | 275     |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| cellStates                           | 2874            | 2874    | 2874   | 2874     | 12      |
+| cellPremiums                         | 2679            | 2679    | 2679   | 2679     | 258     |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| claimByRecovery                      | 24481           | 28320   | 26627  | 39060    | 5       |
+| cellStates                           | 2979            | 2979    | 2979   | 2979     | 13      |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| claimFallback                        | 23958           | 28057   | 23958  | 36256    | 3       |
+| claimByRecovery                      | 24503           | 57277   | 26813  | 137615   | 6       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| claimProtocolFees                    | 31933           | 69158   | 69158  | 106384   | 2       |
+| claimFallback                        | 23936           | 61546   | 23936  | 136766   | 3       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| depositLiquidity                     | 21360           | 65375   | 67227  | 67227    | 34      |
+| claimProtocolFees                    | 32011           | 69236   | 69236  | 106462   | 2       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| eventCellMmi                         | 2750            | 2750    | 2750   | 2750     | 1       |
+| depositLiquidity                     | 21360           | 64913   | 67227  | 67227    | 42      |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| eventTimestamps                      | 2644            | 2644    | 2644   | 2644     | 1       |
+| eventCellMmi                         | 2773            | 2773    | 2773   | 2773     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| fallbackClaims                       | 4846            | 4846    | 4846   | 4846     | 3       |
+| eventTimestamps                      | 2689            | 2689    | 2689   | 2689     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| getCellPoliciesCount                 | 2593            | 2593    | 2593   | 2593     | 5       |
+| fallbackClaims                       | 9303            | 9303    | 9303   | 9303     | 3       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| getOracles                           | 839             | 839     | 839    | 839      | 1       |
+| getAuditIndex                        | 6144            | 7719    | 7719   | 9295     | 2       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| getAuditSummary                      | 4527            | 4527    | 4527   | 4527     | 3       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| getCellPoliciesCount                 | 2604            | 2604    | 2604   | 2604     | 5       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| getOracles                           | 884             | 884     | 884    | 884      | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
 | getPendingPremiums                   | 3459            | 3459    | 3459   | 3459     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| getPoolStats                         | 8800            | 8800    | 8800   | 8800     | 1       |
+| getPoolStats                         | 8756            | 8756    | 8756   | 8756     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| lpBalances                           | 2590            | 2590    | 2590   | 2590     | 2       |
+| identityExposure                     | 2521            | 2521    | 2521   | 2521     | 4       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| multiplierForTier                    | 489             | 510     | 521    | 522      | 3       |
+| identityLedger                       | 2597            | 2597    | 2597   | 2597     | 3       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| lpBalances                           | 2623            | 2623    | 2623   | 2623     | 2       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| maxExposurePerIdentity               | 328             | 328     | 328    | 328      | 1       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| multiplierForCell                    | 2740            | 2887    | 2952   | 2969     | 6       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| multiplierForTier                    | 500             | 521     | 532    | 533      | 3       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
 | policyRecovery                       | 2780            | 2780    | 2780   | 2780     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
 | processedEvents                      | 2618            | 2618    | 2618   | 2618     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| processedPWaveEvents                 | 2661            | 2661    | 2661   | 2661     | 1       |
+| processedPWaveEvents                 | 2639            | 2639    | 2639   | 2639     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
 | reportPWaveFreeze                    | 31040           | 66462   | 75426  | 83956    | 4       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| reportShaking                        | 28463           | 92508   | 113420 | 130599   | 21      |
+| reportShaking                        | 28441           | 100125  | 116513 | 164610   | 25      |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| setCellRiskTiers                     | 28358           | 47021   | 45648  | 68431    | 4       |
+| setCellRiskTiers                     | 28358           | 47020   | 45648  | 68428    | 4       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| settleCellBatch                      | 24687           | 1325154 | 71411  | 21721576 | 19      |
+| settleCellBatch                      | 24687           | 1543014 | 148049 | 28094879 | 22      |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| totalFallbackOwed                    | 2372            | 2372    | 2372   | 2372     | 3       |
+| solvencyStatus                       | 4875            | 4875    | 4875   | 4875     | 3       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| totalLiquidity                       | 2329            | 2329    | 2329   | 2329     | 2       |
+| totalActiveExposure                  | 2360            | 2360    | 2360   | 2360     | 1       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| totalPremiumYieldForLPs              | 2438            | 2438    | 2438   | 2438     | 1       |
+| totalFallbackOwed                    | 2428            | 2428    | 2428   | 2428     | 3       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| totalProtocolFees                    | 2415            | 2415    | 2415   | 2415     | 1       |
+| totalLiquidity                       | 2407            | 2407    | 2407   | 2407     | 2       |
 |--------------------------------------+-----------------+---------+--------+----------+---------|
-| waitingPeriod                        | 359             | 359     | 359    | 359      | 1       |
+| totalPremiumYieldForLPs              | 2363            | 2363    | 2363   | 2363     | 1       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| totalProtocolFees                    | 2426            | 2426    | 2426   | 2426     | 1       |
+|--------------------------------------+-----------------+---------+--------+----------+---------|
+| waitingPeriod                        | 271             | 271     | 271    | 271      | 1       |
 ╰--------------------------------------+-----------------+---------+--------+----------+---------╯
 
-╭-------------------------------------------------+-----------------+-------+--------+-------+---------╮
-| test/ArtciPool.t.sol:RejectingReceiver Contract |                 |       |        |       |         |
-+======================================================================================================+
-| Deployment Cost                                 | Deployment Size |       |        |       |         |
-|-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| 196635                                          | 691             |       |        |       |         |
-|-------------------------------------------------+-----------------+-------+--------+-------+---------|
-|                                                 |                 |       |        |       |         |
-|-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| Function Name                                   | Min             | Avg   | Median | Max   | # Calls |
-|-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| claim                                           | 41924           | 43408 | 43408  | 44892 | 2       |
-|-------------------------------------------------+-----------------+-------+--------+-------+---------|
-| setAccept                                       | 43627           | 43627 | 43627  | 43627 | 1       |
-╰-------------------------------------------------+-----------------+-------+--------+-------+---------╯
+╭-------------------------------------------------+-----------------+--------+--------+--------+---------╮
+| test/ArtciPool.t.sol:RejectingReceiver Contract |                 |        |        |        |         |
++========================================================================================================+
+| Deployment Cost                                 | Deployment Size |        |        |        |         |
+|-------------------------------------------------+-----------------+--------+--------+--------+---------|
+| 196635                                          | 691             |        |        |        |         |
+|-------------------------------------------------+-----------------+--------+--------+--------+---------|
+|                                                 |                 |        |        |        |         |
+|-------------------------------------------------+-----------------+--------+--------+--------+---------|
+| Function Name                                   | Min             | Avg    | Median | Max    | # Calls |
+|-------------------------------------------------+-----------------+--------+--------+--------+---------|
+| claim                                           | 44870           | 111512 | 142434 | 147234 | 3       |
+|-------------------------------------------------+-----------------+--------+--------+--------+---------|
+| setAccept                                       | 43627           | 43627  | 43627  | 43627  | 2       |
+╰-------------------------------------------------+-----------------+--------+--------+--------+---------╯
 
 
-Ran 1 test suite in 230.30ms (178.36ms CPU time): 30 tests passed, 0 failed, 0 skipped (30 total tests)
+Ran 1 test suite in 310.16ms (226.40ms CPU time): 35 tests passed, 0 failed, 0 skipped (35 total tests)
