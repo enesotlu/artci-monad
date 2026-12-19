@@ -8,7 +8,7 @@ import { Badge, Card, Ext, Metric } from "./ui";
 const mon = (s: string | undefined, d = 4) => (s === undefined ? "…" : Number(s).toFixed(d));
 
 // From contracts/reports/forge-test-gas-report.txt (forge test -vvv --gas-report, local run).
-const FORGE = { passed: 30, total: 30, spec: 27, settle1000Gas: 16_397_806 };
+const FORGE = { passed: 30, total: 30, spec: 27, settle1000Gas: 21_722_186 };
 
 const LIMITS = [
   "Testnet MON — gerçek para değil; stablecoin teminatı yol haritasında.",

@@ -1,10 +1,9 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { connection } from "next/server";
 import { formatEther, parseAbi } from "viem";
 import { ArtciPoolAbi } from "@/lib/abi/ArtciPool";
 import { KAYSERI_CELLS, POOL_ADDRESS, TIER_REFERENCE, h3ToId } from "@/lib/config";
 import { decodeRevert, getCtx, jsonError } from "@/lib/server/chain";
+import bench from "@/public/data/benchmark-results.json";
 
 type CellTuple = readonly [bigint, number, number, bigint, number];
 
@@ -24,11 +23,8 @@ let blockTimeMs: number | null = null;
 let sample: { n: bigint; ts: bigint } | null = null;
 let tracked: string[] | null = null;
 
-async function trackedCells(): Promise<string[]> {
+function trackedCells(): string[] {
   if (tracked) return tracked;
-  const bench = JSON.parse(
-    await readFile(path.join(process.cwd(), "public", "data", "benchmark-results.json"), "utf8"),
-  ) as { workload: { cells: { h3: string }[]; frontRunCell: { h3: string } } };
   tracked = [
     ...new Set([
       ...KAYSERI_CELLS,
@@ -41,12 +37,14 @@ async function trackedCells(): Promise<string[]> {
 }
 
 /** Live on-chain pool + cell state. */
+export const maxDuration = 30;
+
 export async function GET() {
   await connection(); // always dynamic: live chain data
   if (cached && Date.now() - cached.at < 4_000) return Response.json(cached.body);
   try {
     const { pub, deployer } = getCtx();
-    const cells = await trackedCells();
+    const cells = trackedCells();
     const ids = cells.map(h3ToId);
 
     const contracts = [

@@ -10,6 +10,9 @@ import { parseDemoCell, readJson } from "@/lib/server/validate";
  *  - frontrun: the same purchase attempted while the cell is frozen. The revert reason is read with
  *              eth_call, then the tx is broadcast with a fixed gas limit so the REVERT is on-chain.
  */
+// Two sequential txs + RPC retries stay well under this.
+export const maxDuration = 30;
+
 export async function POST(req: Request) {
   const body = await readJson(req);
   const cell = parseDemoCell(body.cell);

@@ -1,0 +1,47 @@
+resuming event 1797670039, 81 earlier txs from part 1
+
+[3/3] settle: binary-searched minimum → tight limit (×1.03) → verify pushes
+  ✓ ArtciPool.settleCellBatch 852da3abfffffff      limit    221084  0x85227189830599c8723e7eb7a3b98f2c78677a23d41d8f105a9858d597720faa
+  ✓ Naive.settleCellBatch 852da3abfffffff          limit    339194  0x90f3ff3c0f7034c5f30066431f9de647409fadb3ac418eb09308cd7668773404
+    pool  est 493126  min 214645  pushed 10/10 fallback 0
+    naive est 490815  min 329315  pushedAll true
+  ✓ ArtciPool.settleCellBatch 852da3b3fffffff      limit    231247  0x77ad91ac9ba83e023f2f48aa0b44ed222a90efebbbb7751f802c216c82417fba
+  ✓ Naive.settleCellBatch 852da3b3fffffff          limit    347308  0x765694a817e33e894afee782bd594500a0e421fc7899167df94db9e0b6fcf57e
+    pool  est 490365  min 224512  pushed 10/10 fallback 0
+    naive est 494367  min 337193  pushedAll true
+  ✓ ArtciPool.settleCellBatch 852dae0ffffffff      limit    221084  0xc7469056d83e46d5016ea89589657d3080c8e8c01308abec413cc0b82b63f828
+  ✓ Naive.settleCellBatch 852dae0ffffffff          limit    347308  0x6bfad1619686972951e8560efdf792019f9a6035fb83e2493b4fbcfb7b79157e
+    pool  est 493126  min 214645  pushed 10/10 fallback 0
+    naive est 494367  min 337193  pushedAll true
+  ✓ ArtciPool.settleCellBatch 852d84b3fffffff      limit    221108  0x00204ba3146e211fcd2108a52f3bc2d51c92cd9b5013c57da6ee0028db5266ed
+  ✓ Naive.settleCellBatch 852d84b3fffffff          limit    339272  0x368b1995a543ef6923243aab20a49d6527f5d8577ded757dfeb64166cee034da
+    pool  est 246361  min 214668  pushed 10/10 fallback 0
+    naive est 331820  min 329391  pushedAll true
+
+→ C:\Users\dell\Desktop\Artçı\web\public\data\settle-tight-results.json
+{
+  "totals": {
+    "artciPool": {
+      "nodeEstimate": 1722978,
+      "minExecutionGas": 868470,
+      "tightLimit": 894523
+    },
+    "naiveMapping": {
+      "nodeEstimate": 1811369,
+      "minExecutionGas": 1333092,
+      "tightLimit": 1373082
+    }
+  },
+  "savingsPct": {
+    "minExecutionGas": 34.85,
+    "tightLimit": 34.85,
+    "nodeEstimate": 4.88
+  },
+  "estimateInflation": {
+    "artciPool": 1.98,
+    "naiveMapping": 1.36
+  },
+  "allVerified": true,
+  "totalTx": 89,
+  "spent": "-0.11870429"
+}

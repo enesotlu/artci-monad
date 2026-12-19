@@ -13,6 +13,9 @@ import {
 import { parseDemoCell, readJson } from "@/lib/server/validate";
 
 /** POST { cell: h3, durationSec?: number } → reportPWaveFreeze signed by oracle2 + oracle3. */
+// Two sequential txs + RPC retries stay well under this.
+export const maxDuration = 30;
+
 export async function POST(req: Request) {
   const body = await readJson(req);
   const cell = parseDemoCell(body.cell);

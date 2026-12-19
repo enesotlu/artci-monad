@@ -2,8 +2,11 @@ import { gridDisk, latLngToCell } from "h3-js";
 
 export const CHAIN_ID = 10143;
 export const EXPLORER = process.env.NEXT_PUBLIC_EXPLORER_URL ?? "https://testnet.monadvision.com";
-export const POOL_ADDRESS = (process.env.NEXT_PUBLIC_ARTCI_POOL_ADDRESS ?? "") as `0x${string}`;
-export const BENCHMARK_ADDRESS = (process.env.NEXT_PUBLIC_BENCHMARK_ADDRESS ?? "") as `0x${string}`;
+// Defaults = the verified Monad Testnet deployment (contracts/deployments/10143.json); env overrides.
+export const POOL_ADDRESS = (process.env.NEXT_PUBLIC_ARTCI_POOL_ADDRESS ||
+  "0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd") as `0x${string}`;
+export const BENCHMARK_ADDRESS = (process.env.NEXT_PUBLIC_BENCHMARK_ADDRESS ||
+  "0x288E15470D4fB69c9B1f7bFb59064CF3c14BE92a") as `0x${string}`;
 export const SOURCIFY_API = "https://sourcify-api-monad.blockvision.org";
 
 export const txUrl = (hash: string) => `${EXPLORER}/tx/${hash}`;

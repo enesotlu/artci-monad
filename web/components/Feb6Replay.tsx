@@ -66,18 +66,47 @@ function Bar({ label, a, b }: { label: string; a: number; b: number }) {
   );
 }
 
+type TightSide = { nodeEstimate: number; minExecutionGas: number; tightLimit: number; status: string; tx: string };
+type Tight = {
+  generatedAt: string;
+  workload: { policiesPerCell: number; cells: number };
+  rows: { h3: string; mmiClass: number; artciPool: TightSide & { pushed: number; fallback: number }; naiveMapping: TightSide & { pushedAll: boolean } }[];
+  totals: { artciPool: Omit<TightSide, "status" | "tx">; naiveMapping: Omit<TightSide, "status" | "tx"> };
+  savingsPct: { minExecutionGas: number; tightLimit: number; nodeEstimate: number };
+  estimateInflation: { artciPool: number; naiveMapping: number };
+  allPayoutsPushedAndVerified: boolean;
+  totalTx: number;
+};
+
 export default function Feb6Replay({ state }: { state: PoolState | null }) {
   const [shake, setShake] = useState<Shake | null>(null);
   const [bench, setBench] = useState<Bench | null>(null);
+  const [tight, setTight] = useState<Tight | null>(null);
 
   useEffect(() => {
     fetch("/data/feb6-shakemap.json").then((r) => r.json()).then(setShake);
     fetch("/data/benchmark-results.json").then((r) => r.json()).then(setBench);
+    fetch("/data/settle-tight-results.json").then((r) => r.json()).then(setTight);
   }, []);
 
   const b = bench?.benchmark;
   const totalPolicies = bench ? bench.workload.cells.length * bench.workload.policiesPerCell : 0;
-  const gasPerPolicy = b ? Math.round(b.artciPool.settle.gasBilled.total / totalPolicies) : 0;
+  const tightPolicies = tight ? tight.workload.cells * tight.workload.policiesPerCell : 0;
+  // Scale table: prefer the tight-limit (real execution) settle cost; fall back to the billed one.
+  const gasPerPolicy = tight
+    ? Math.round(tight.totals.artciPool.tightLimit / tightPolicies)
+    : b
+      ? Math.round(b.artciPool.settle.gasBilled.total / totalPolicies)
+      : 0;
+  // Same workload shape in both runs (4 cells × 10 policies, 3 × MMI VII + 1 × MMI VI).
+  const e2e =
+    b && tight
+      ? (() => {
+          const naive = b.naiveMapping.buy.gasBilled.total + tight.totals.naiveMapping.tightLimit;
+          const pool = b.artciPool.buy.gasBilled.total + tight.totals.artciPool.tightLimit;
+          return Math.round(((naive - pool) / naive) * 1000) / 10;
+        })()
+      : null;
   const monadBlockMs = state?.avgBlockTimeMs ?? null;
   const monadBlockGas = state?.blockGasLimit ?? null;
 
@@ -164,9 +193,19 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
       {bench && b && (
         <>
           <div className="grid gap-3 md:grid-cols-4">
-            <Metric label="Uçtan uca gas tasarrufu" value={`%${b.savingsPct.endToEnd}`} tone="ok" sub="alım + ödeme, faturalanan limit" />
+            <Metric
+              label="Uçtan uca gas tasarrufu"
+              value={`%${e2e ?? b.savingsPct.endToEnd}`}
+              tone="ok"
+              sub={e2e ? "alım (replay) + settle (sıkı limit)" : "alım + ödeme, faturalanan limit"}
+            />
             <Metric label="Poliçe alım tasarrufu" value={`%${b.savingsPct.buy}`} tone="ok" sub={`${fmt(b.artciPool.buy.gasBilled.avg)} vs ${fmt(b.naiveMapping.buy.gasBilled.avg)} ort.`} />
-            <Metric label="Toplu ödeme tasarrufu" value={`%${b.savingsPct.settle}`} tone="amber" sub="faturalanan limit · aşağıdaki uyarıya bakın" />
+            <Metric
+              label="Toplu ödeme tasarrufu"
+              value={`%${tight ? tight.savingsPct.tightLimit : b.savingsPct.settle}`}
+              tone={tight ? "ok" : "amber"}
+              sub={tight ? `sıkı limit · tahmine göre yalnızca %${tight.savingsPct.nodeEstimate}` : "faturalanan limit"}
+            />
             <Metric
               label="Tx onay süresi p50 / p95"
               value={`${bench.latencyAllConfirmedTxMs.p50} / ${bench.latencyAllConfirmedTxMs.p95}`}
@@ -176,6 +215,60 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
             />
           </div>
 
+          {tight && (
+            <Card
+              title={`Settle · sıkı gas limiti (gerçek yürütme) · ${tight.totalTx} gerçek tx`}
+              right={
+                <Badge tone={tight.allPayoutsPushedAndVerified ? "ok" : "quake"}>
+                  {tight.allPayoutsPushedAndVerified ? `${tightPolicies} + ${tightPolicies} ödeme push · doğrulandı` : "doğrulanamadı"}
+                </Badge>
+              }
+            >
+              <div className="grid gap-5 lg:grid-cols-[1fr_1.4fr]">
+                <div className="flex flex-col gap-5">
+                  <Bar label={`settleCellBatch · sıkı limit toplamı (${tightPolicies} poliçe)`} a={tight.totals.artciPool.tightLimit} b={tight.totals.naiveMapping.tightLimit} />
+                  <Bar label="Aynı settle · düğüm eth_estimateGas toplamı" a={tight.totals.artciPool.nodeEstimate} b={tight.totals.naiveMapping.nodeEstimate} />
+                  <p className="text-xs leading-relaxed text-muted">
+                    Her settle için gereken en düşük gas, eth_call ile ikili aramayla bulundu (canlı durum, %1 hassasiyet). Tx bu
+                    minimumun ×1,03&apos;ü limitle gerçekten yayınlandı; Monad bu limiti faturalar. Her ödemenin push edildiği
+                    zincirde doğrulandı: ArtciPool&apos;da PolicyPaid event&apos;i, fallback yok; naive&apos;de pendingClaims değişmedi.
+                    Düğüm tahmini ArtciPool settle&apos;ını {tight.estimateInflation.artciPool}x, naive&apos;i{" "}
+                    {tight.estimateInflation.naiveMapping}x şişiriyor; bu yüzden tahmine göre fark %{tight.savingsPct.nodeEstimate}{" "}
+                    gibi görünüyordu.
+                  </p>
+                </div>
+                <table className="w-full text-sm">
+                  <thead className="text-left text-xs uppercase tracking-wider text-muted">
+                    <tr>
+                      <th className="pb-2">H3 hücre</th>
+                      <th className="pb-2 text-right">MMI</th>
+                      <th className="pb-2 text-right">ArtciPool</th>
+                      <th className="pb-2 text-right">Naive</th>
+                      <th className="pb-2 text-right">Fark</th>
+                      <th className="pb-2 text-right">Tx</th>
+                    </tr>
+                  </thead>
+                  <tbody className="font-mono">
+                    {tight.rows.map((r) => (
+                      <tr key={r.h3} className="border-t border-line">
+                        <td className="py-1.5">{r.h3}</td>
+                        <td className="py-1.5 text-right">{roman(r.mmiClass)}</td>
+                        <td className="py-1.5 text-right font-bold text-ok">{fmt(r.artciPool.tightLimit)}</td>
+                        <td className="py-1.5 text-right">{fmt(r.naiveMapping.tightLimit)}</td>
+                        <td className="py-1.5 text-right text-ok">
+                          −%{Math.round((1 - r.artciPool.tightLimit / r.naiveMapping.tightLimit) * 100)}
+                        </td>
+                        <td className="py-1.5 text-right text-xs">
+                          <Ext href={txUrl(r.artciPool.tx)}>pool</Ext> · <Ext href={txUrl(r.naiveMapping.tx)}>naive</Ext>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Card>
+          )}
+
           <div className="grid gap-4 xl:grid-cols-2">
             <Card
               title={`Canlı testnet benchmark · ${bench.totalTx} gerçek tx`}
@@ -183,14 +276,14 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
             >
               <div className="flex flex-col gap-5">
                 <Bar label="Ortalama buyPolicy gas" a={b.artciPool.buy.gasBilled.avg} b={b.naiveMapping.buy.gasBilled.avg} />
-                <Bar label={`settleCellBatch toplam gas (${totalPolicies} poliçe)`} a={b.artciPool.settle.gasBilled.total} b={b.naiveMapping.settle.gasBilled.total} />
+                <Bar label={`settleCellBatch toplam gas (${totalPolicies} poliçe) · tahmin × 1,05 limit`} a={b.artciPool.settle.gasBilled.total} b={b.naiveMapping.settle.gasBilled.total} />
               </div>
               <div className="mt-4 rounded-lg border border-amber/60 bg-amber/10 p-3 text-xs leading-relaxed">
                 <b className="text-amber">Settle uyarısı:</b> Monad düğümünün eth_estimateGas değeri, dışarıya MON gönderen settle
                 çağrılarında ödenen tutarla orantılı büyüyor. 0,05 MON ödemeli tek poliçe için tahmin 494.537 gas, ama aynı settle
                 sabit 150.000 limitle başarıyla çalıştı (PolicyPaid,{" "}
                 <Ext href={txUrl("0x8ed96f02bb23ab4d1f96ba77bde6cf0ae22fa73b368fdf415d44dea214f8f974")}>tx</Ext>). Settle
-                çubukları gerçek yürütme maliyetini değil, faturalanan limiti gösterir. Poliçe alımı dışarıya değer göndermediği
+                çubukları gerçek yürütme maliyetini değil, faturalanan limiti gösterir; gerçek yürütme farkı yukarıdaki sıkı limit ölçümündedir. Poliçe alımı dışarıya değer göndermediği
                 için alım karşılaştırması bundan etkilenmez.
               </div>
               <p className="mt-3 text-xs leading-relaxed text-muted">
@@ -242,8 +335,8 @@ export default function Feb6Replay({ state }: { state: PoolState | null }) {
                 </tbody>
               </table>
               <p className="mt-3 text-xs leading-relaxed text-muted">
-                Monad değerleri canlı RPC&apos;den (son 1000 blok ortalaması). Ödeme/saniye, bu koşuda ölçülen {fmt(gasPerPolicy)} gas/poliçe
-                (faturalanan, tahmin kaynaklı şişkin değer) ile blok gas limitinden hesaplanır — gerçek yürütme daha ucuz olduğundan muhafazakâr bir alt sınırdır; Ethereum satırı aynı gas/poliçe varsayımıyla göstergedir (Ethereum: {ETH.note}).
+                Monad değerleri canlı RPC&apos;den (son 1000 blok ortalaması). Ödeme/saniye, sıkı limitli settle ölçümündeki {fmt(gasPerPolicy)} gas/poliçe
+                (tx sabit maliyeti dahil, 10 poliçelik batch) ile blok gas limitinden hesaplanır; büyük batch&apos;lerde poliçe başı maliyet düşer; Ethereum satırı aynı gas/poliçe varsayımıyla göstergedir (Ethereum: {ETH.note}).
               </p>
             </Card>
           </div>

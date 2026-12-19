@@ -18,6 +18,9 @@ import { parseDemoCell, readJson } from "@/lib/server/validate";
  * Scenario event (simulated Kayseri M6.2, demo oracle keys): reportShaking signed by oracle1 + oracle2,
  * then permissionless settleCellBatch for that cell. Both are real Monad Testnet transactions.
  */
+// Two sequential txs + RPC retries stay well under this.
+export const maxDuration = 30;
+
 export async function POST(req: Request) {
   const body = await readJson(req);
   const cell = parseDemoCell(body.cell);
