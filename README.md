@@ -152,6 +152,38 @@ Kanıtlar: [`scripts/probe-settle-gas.ts`](scripts/probe-settle-gas.ts), [`data/
 - Settle aynı depolama sayfalarını sırayla okur.
 - Naive karşılaştırma kontratı 5 slotluk struct, global sayaç ve dağınık mapping'ler kullanır.
 
+### Neden zincir, neden Monad?
+
+- **Kasa kimseye emanet değil:** kontratın sahibi, admin'i, pause'u ya da upgrade'i yok. Prim havuzu ancak
+  kurallara göre (2-of-3 oracle imzası + hücre MMI'ı) ödemeye çıkabilir; bir şirketin ya da kurumun ödemeyi
+  geciktirmesi, iptal etmesi veya parayı başka yere çekmesi mümkün değil.
+- **Denetim kendiliğinden:** her ödeme zincirde `PayoutAuditReceipt` bırakır. Devlet / MASAK ayrı bir rapor
+  istemeden aynı defteri herkes gibi okur (Sekme 3, CSV/JSON).
+- **Sismik front-run yalnızca hızlı blokla kapanır:** P-dalgası uyarısıyla yıkıcı sarsıntı arasında birkaç
+  saniye vardır. Kilit bu aralıkta zincire yazılmazsa sarsıntıyı önceden gören biri poliçe alabilir. ~12 sn
+  bloklu bir zincirde kilit çoğu zaman sarsıntıdan sonra gelir; Monad'da blok süresi ~300-400 ms ve canlı
+  demoda kilitli hücreye alım denemesi `CellFrozen` ile reddedildi.
+- **Toplu ödeme ucuz ve tek işlemde:** bir hücredeki yüzlerce poliçe tek `settleCellBatch` ile ödenir. MIP-8
+  sayfa düzeni bunu ucuzlatır (v1 testnet: alım %44, sıkı limitli settle %34,85, uçtan uca %42,8 daha az gas).
+
+### Kime, ve hackathon'dan sonra nasıl yaşar?
+
+- **Kullanıcı:** deprem bölgesinde yaşayan, ilk 72 saatte çadır, ilaç ve ulaşım için nakde ihtiyacı olan
+  vatandaş. DASK konutu öder; ARTÇI hasar tespitine bağlı olmayan küçük, hızlı nakdi hedefler.
+- **Dağıtım:** cüzdanı olmayan vatandaş için belediye, STK veya fintech `buyPolicyFor` ile poliçeyi sponsor
+  eder (%0 komisyon); telefon kaybolursa aile `recoveryAddress` ile parayı alır.
+- **Ekonomi:** kendi adına alımlarda %2 protokol geliri; primin %98'i havuzda kalır ve LP'nin ödeme kapasitesi
+  olur. Gelir hacimle ölçeklenir, ödeme kararı insana bağlı değildir.
+- **Sonraki adımlar:** resmi oracle beslemesi (AFAD / Kandilli / USGS imzası), stablecoin teminat, bağımsız
+  kontrat denetimi ve şehir bazlı havuzlar (bkz. Yol haritası, Dürüst sınırlar).
+
+### Ne yeni?
+
+Parametrik sigorta yeni bir fikir değil. ARTÇI'de yeni olan birleşim: H3 hücresi (~250 km²) bazında teminat,
+P-dalgası ile sismik front-run kilidi, KVKK uyumlu kimlik hash'i ile kişi başı Sybil tavanı, artçı (Omori)
+penceresinde otomatik 2x, Solvency Guard ve sahipsiz, zincir üstü denetim defteri — hepsi tek kontratta ve
+canlı testnet'te.
+
 ---
 
 ## Model
