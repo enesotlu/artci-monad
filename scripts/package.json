@@ -1,0 +1,22 @@
+{
+  "name": "artci-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch-usgs": "tsx fetch-usgs.ts",
+    "parse-usgs": "tsx parse-usgs.ts",
+    "export-abi": "tsx export-abi.ts",
+    "replay": "tsx replay-benchmark.ts"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "fast-xml-parser": "^5.12.1",
+    "h3-js": "^4.5.0",
+    "viem": "^2.58.14"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}
