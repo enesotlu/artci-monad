@@ -1,0 +1,13 @@
+{
+  "ArtciNaiveBenchmark": "0x288E15470D4fB69c9B1f7bFb59064CF3c14BE92a",
+  "ArtciPool": "0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd",
+  "chainId": 10143,
+  "deployer": "0x5cda8332484c177Ba492242abD806BBBA03fBCB2",
+  "oracle1": "0x7B8d10622620C0e2Ea5683705552225ba38Cbb6a",
+  "oracle2": "0xc430DB25c4BdEa3c7b1e888757a7e52092425fcc",
+  "oracle3": "0x2Af232AA9B63E9FeeD29cd3435E7Bc796e6c1Bb0",
+  "poolLiquidityWei": 3000000000000000000,
+  "protocolFeeRecipient": "0x5cda8332484c177Ba492242abD806BBBA03fBCB2",
+  "recoveryDelay": 86400,
+  "waitingPeriod": 0
+}

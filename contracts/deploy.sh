@@ -10,7 +10,7 @@ if [[ -f ../.env ]]; then set -a; source ../.env; set +a; fi
 : "${DEPLOYER_PRIVATE_KEY:?set DEPLOYER_PRIVATE_KEY in .env}"
 
 CHAIN_ID="${MONAD_CHAIN_ID:-10143}"
-VERIFIER_URL="https://sourcify-api-monad.blockvision.org"
+VERIFIER_URL="https://sourcify-api-monad.blockvision.org/"
 
 forge script script/Deploy.s.sol:Deploy \
   --rpc-url "$MONAD_RPC_URL" \
