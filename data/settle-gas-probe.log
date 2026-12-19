@@ -1,0 +1,18 @@
+Monad Testnet settle gas probe — 2026-12-19 (ArtciPool 0x47AfD1F907483A3A59D329Cf249235F7F97dB2Dd)
+
+Experiment 1 — same contract, one policy per cell, only the payout differs (MMI VII, 100%):
+  cell A, premium 0.001 MON → payout 0.005 MON : eth_estimateGas = 102,750  tx 0xe5f8b5655c818b55563a1a297be37e2bc629bd13be3f18165b0fba21c8c03bec
+  cell B, premium 0.01  MON → payout 0.05  MON : eth_estimateGas = 494,537  tx 0xeae5ed74b6ae00badd38db903b95542d82757e42f2afd226919c516fd33f7010
+
+Experiment 2 — payout 0.05 MON, node estimate 494,537, tx sent with a FIXED 150,000 gas limit:
+  status success, events [PolicyPaid, BatchSettled] (push succeeded, no fallback)
+  tx 0x8ed96f02bb23ab4d1f96ba77bde6cf0ae22fa73b368fdf415d44dea214f8f974
+
+Controls (cast estimate): plain transfer 0.001 / 0.1 / 1 MON = 21,000 each;
+Multicall3.aggregate3Value forwarding 0.001 / 0.1 / 1 MON = 43,019 each (33,138 back to sender).
+
+Conclusion: for settleCellBatch the Monad node's eth_estimateGas grows with the MON paid out
+(≈ +8.7M gas per MON), while the same settle executes successfully with ~3.3x less gas.
+Monad bills the declared gas limit, so estimate-based limits over-pay; settle gas numbers in
+benchmark-results.json (limit = estimate × 1.05) reflect this and are NOT execution cost.
+buyPolicy numbers send no value out and are unaffected.
