@@ -24,3 +24,5 @@ demo/*.mov
 demo/*.mp3
 demo/*.m4a
 demo/*.wav
+demo/*.log
+demo/explorer-frames/

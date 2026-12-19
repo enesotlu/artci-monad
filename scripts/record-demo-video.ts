@@ -28,8 +28,9 @@ const TARGET_SEC = Number(process.env.DEMO_TARGET_SEC ?? 88);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT_DIR = join(ROOT, "demo");
 const FRAMES = join(OUT_DIR, "frames");
-const OUT_MP4 = join(OUT_DIR, "artci-demo-90s.mp4");
-const SPINNER_KEEP = 0.8; // seconds of "sending…" kept per action; the rest of the RPC wait is cut
+const OUT_MP4 = join(OUT_DIR, "artci-demo-site.mp4"); // final 88 s video: insert-explorer.ts
+const SPINNER_KEEP = 0.8;
+const EXPLORER_SEC = 7; // MonadVision payout clip, inserted by insert-explorer.ts // seconds of "sending…" kept per action; the rest of the RPC wait is cut
 
 const BANNERS = [
   // Sources: SBB "2023 Kahramanmaraş ve Hatay Depremleri Raporu" (11 il nüfusu 14.013.000);
@@ -150,8 +151,8 @@ async function main() {
     segs.push([a, now()]);
   };
   const hold = (ms: number) => keep(() => sleep(ms));
-  // Scene budgets (kept seconds): 0:00–0:13, 0:13–0:38, 0:38–0:56, 0:56–1:16, closing to TARGET_SEC.
-  const SCENES = [13, 25, 18, 20];
+  // Scene budgets (kept seconds, before the explorer insert): 0:00–0:13, 0:13–0:38, 0:38–0:53, 0:53–1:10, closing.
+  const SCENES = [13, 25, 15, 17]; // + EXPLORER_SEC inserted after the payout = 0:13–0:45
   let sceneFrom = 0;
   const kept = (from = 0) => segs.slice(from).reduce((x, [a, b]) => x + (b - a), 0);
   const endScene = async (n: number) => {
@@ -162,7 +163,7 @@ async function main() {
     console.log(`  scene ${n}: ${kept(sceneFrom).toFixed(2)} s (ends at ${kept().toFixed(2)} s)`);
     sceneFrom = segs.length;
   };
-  const band = (n: number) => page.evaluate(([i, t]) => (window as unknown as { __band: (a: number, b: number, c: string) => void }).__band(i as number, 5, t as string), [n, BANNERS[n - 1]]);
+  const band = (n: number, text = BANNERS[n - 1]) => page.evaluate(([i, t]) => (window as unknown as { __band: (a: number, b: number, c: string) => void }).__band(i as number, 5, t as string), [n, text]);
   const hl = (l: Locator, on = true) => l.evaluate((el, v) => el.classList.toggle("artci-hl", v), on).catch(() => {});
   const glide = async (l: Locator) => {
     await l.scrollIntoViewIfNeeded();
@@ -283,10 +284,16 @@ async function main() {
     await sleep(900);
     await glide(link);
   });
+  const txUrl = await result().getByRole("link", { name: /MonadVision/ }).getAttribute("href");
+  if (!txUrl) throw new Error("payout tx link missing");
   await hl(result(), false);
-  await endScene(2);
 
-  // ── Scene 3 · Feb 6 & MIP-8 (18 s) ──────────────────────────────────────────
+  // The explorer view of this payout (pool → recipient internal transfer) is inserted here afterwards by
+  // insert-explorer.ts from a screenshot: explorers serve headless browsers a bot check, which we do not bypass.
+  await endScene(2);
+  const insertAt = kept();
+
+  // ── Scene 3 · Feb 6 & MIP-8 (15 s) ──────────────────────────────────────────
   console.log("scene 3");
   await keep(async () => {
     await band(3);
@@ -298,19 +305,19 @@ async function main() {
   const kpis = page.getByText("Daha az gas · poliçe alımı").locator("xpath=ancestor::div[contains(@class,'grid')][1]");
   await keep(async () => {
     await hl(kpis);
-    await sleep(4300);
+    await sleep(3300);
     await hl(kpis, false);
   });
   const bars = page.locator("section", { hasText: "MIP-8 paketli Policy[] vs klasik mapping" }).first();
   await keep(async () => {
     await glide(bars);
     await hl(bars);
-    await sleep(4000);
+    await sleep(3300);
     await hl(bars, false);
   });
   await keep(async () => {
     await page.mouse.move(700, 620, { steps: 16 });
-    await sleep(2600);
+    await sleep(1400);
   });
   const summary = page.locator("summary", { hasText: "eth_estimateGas" });
   await keep(async () => {
@@ -321,7 +328,7 @@ async function main() {
   });
   await endScene(3);
 
-  // ── Scene 4 · reserve & MASAK audit (20 s) ──────────────────────────────────
+  // ── Scene 4 · reserve & MASAK audit (17 s) ──────────────────────────────────
   console.log("scene 4");
   await keep(async () => {
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "smooth" }));
@@ -337,7 +344,7 @@ async function main() {
     await keep(async () => {
       await hl(card);
       await page.mouse.move(...(await center(card)), { steps: 14 });
-      await sleep(name === "Güven & Doğrulama" ? 2600 : 2200);
+      await sleep(name === "Güven & Doğrulama" ? 2200 : 1800);
       await hl(card, false);
     });
   }
@@ -346,13 +353,13 @@ async function main() {
     await audit.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
     await sleep(1300);
     await hl(audit);
-    await sleep(3600);
+    await sleep(2800);
   });
   await keep(async () => {
     await click(page.locator("button", { hasText: "CSV İndir" }));
-    await sleep(1500);
+    await sleep(1200);
     await glide(page.locator("button", { hasText: "JSON İndir" }));
-    await sleep(1800);
+    await sleep(1400);
     await hl(audit, false);
   });
   await endScene(4);
@@ -378,7 +385,8 @@ async function main() {
 
   // ── Cut ─────────────────────────────────────────────────────────────────────
   const before = segs.reduce((s, [a, b]) => s + (b - a), 0);
-  const closing = TARGET_SEC - before;
+  const SITE_SEC = TARGET_SEC - EXPLORER_SEC;
+  const closing = SITE_SEC - before;
   console.log(`kept before closing ${before.toFixed(2)} s → closing ${closing.toFixed(2)} s`);
   if (closing < 6) throw new Error(`scenes too long (${before.toFixed(1)} s): closing would be ${closing.toFixed(1)} s`);
   if (closing > closeEnd - closeStart) throw new Error("closing scene recording too short");
@@ -418,8 +426,8 @@ async function main() {
     [
       "-y", "-loglevel", "error",
       "-f", "concat", "-safe", "0", "-i", listFile,
-      "-vf", `fps=30,scale=1920:1080:flags=lanczos,format=yuv420p,fade=t=in:st=0:d=0.5,fade=t=out:st=${(TARGET_SEC - 0.8).toFixed(2)}:d=0.8`,
-      "-t", String(TARGET_SEC),
+      "-vf", `fps=30,scale=1920:1080:flags=lanczos,format=yuv420p,fade=t=in:st=0:d=0.5,fade=t=out:st=${(SITE_SEC - 0.8).toFixed(2)}:d=0.8`,
+      "-t", String(SITE_SEC),
       "-c:v", "libx264", "-preset", "slow", "-crf", "16", "-r", "30", "-movflags", "+faststart",
       OUT_MP4,
     ],
@@ -428,7 +436,7 @@ async function main() {
 
   writeFileSync(
     join(OUT_DIR, "demo-run.json"),
-    JSON.stringify({ site: URL_, recordedAt: new Date().toISOString(), targetCell: target, targetSec: TARGET_SEC, apiResponses: proofs }, null, 2),
+    JSON.stringify({ site: URL_, recordedAt: new Date().toISOString(), targetCell: target, targetSec: TARGET_SEC, siteSec: SITE_SEC, explorerSec: EXPLORER_SEC, explorerInsertAt: insertAt, payoutTxUrl: txUrl, apiResponses: proofs }, null, 2),
   );
   console.log(`✓ ${OUT_MP4}`);
 

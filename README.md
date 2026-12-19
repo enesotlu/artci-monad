@@ -208,15 +208,24 @@ gönderiliyor göstergesi kalır). İşlem hash'leri `demo/demo-run.json` dosyas
 |---|---|
 | 0:00–0:13 | Açılış · boş bir Kayseri 5x hücresi seçilir, MMI VII |
 | 0:13–0:38 | Poliçe Al → Sybil (`IdentityCapExceeded`) → P-dalgası kilidi → Front-run (`CellFrozen`) → Raporla & Öde |
-| 0:38–0:56 | 6 Şubat USGS replay, MIP-8 gas tasarrufu, `eth_estimateGas` bulgusu |
-| 0:56–1:16 | Kasa & Solvency, ekonomi modeli, güven kartı, MASAK denetim defteri, CSV indirme |
-| 1:16–1:28 | Dürüst sınırlar & yol haritası |
+| 0:38–0:45 | Para cüzdanda: MonadVision'da havuz → alıcı cüzdan 0,05 MON iç transferi |
+| 0:45–1:00 | 6 Şubat USGS replay, MIP-8 gas tasarrufu, `eth_estimateGas` bulgusu |
+| 1:00–1:17 | Kasa & Solvency, ekonomi modeli, güven kartı, MASAK denetim defteri, CSV indirme |
+| 1:17–1:28 | Dürüst sınırlar & yol haritası |
+
+Explorer'lar (MonadVision, MonadScan) headless tarayıcılara bot doğrulaması gösterir; bunu atlatmıyoruz. Bu
+yüzden ödeme işleminin MonadVision "Internal Txns" sayfası normal bir tarayıcıda ekran görüntüsü olarak alınır
+(`demo/monadvision-payout.png`, `demo-run.json → payoutTxUrl`) ve [`scripts/insert-explorer.ts`](scripts/insert-explorer.ts)
+ile ödemenin hemen arkasına 7 sn'lik sahne olarak eklenir.
 
 Sybil denemesi P-dalgası kilidinden önce yapılır: kilitli hücrede kontrat önce `CellFrozen` ile reddeder ve
 kimlik tavanı kontrolüne hiç ulaşılmaz.
 
 ```powershell
-cd scripts; npm install; npx tsx record-demo-video.ts         # → demo/artci-demo-90s.mp4 (ffmpeg-static + sistem Chrome)
+cd scripts; npm install; npx tsx record-demo-video.ts         # canlı site, gerçek tx → demo/artci-demo-site.mp4 (81 sn)
+# payoutTxUrl?tab=Internal+Txns sayfasının ekran görüntüsünü demo/monadvision-payout.png olarak kaydet
+npx tsx insert-explorer.ts --focus 335,462,970,64              # → demo/artci-demo-90s.mp4 (88 sn); focus = transfer satırı (px)
+npx tsx make-subtitles.ts                                      # konuşma metni → demo/seslendirme.md + .srt/.ass altyazı
 powershell -ExecutionPolicy Bypass -File scripts\mux-audio.ps1   # demo/voiceover.mp3|m4a|wav → demo/artci-demo-90s-voice.mp4
 powershell -ExecutionPolicy Bypass -File scripts\burn-subtitles.ps1   # Türkçe altyazı (demo/artci-demo-90s.tr.ass) → demo/artci-demo-90s-altyazi.mp4
 ```
