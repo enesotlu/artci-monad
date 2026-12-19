@@ -42,12 +42,12 @@ export default function Feb6Map({
         .addTo(m);
     }
     for (const h3 of replayCells) {
-      L.polygon(cellToBoundary(h3) as [number, number][], { renderer, color: "#2ee6ff", weight: 2.5, fill: false })
+      L.polygon(cellToBoundary(h3) as [number, number][], { renderer, color: "#4ee6ff", weight: 2, fill: false })
         .bindTooltip(`${h3} · canlı testnet replay hücresi`, { sticky: true })
         .addTo(m);
     }
     for (const p of provinces) {
-      L.circleMarker([p.lat, p.lng], { renderer, radius: 5, color: "#fff", weight: 2, fillColor: "#06080b", fillOpacity: 1 })
+      L.circleMarker([p.lat, p.lng], { renderer, radius: 5, color: "#fff", weight: 2, fillColor: "#07090d", fillOpacity: 1 })
         .bindTooltip(`${p.name} · ${roman(p.centerMmiClass)}`, {
           permanent: true,
           direction: "right",
@@ -61,5 +61,5 @@ export default function Feb6Map({
     };
   }, [cells, provinces, replayCells]);
 
-  return <div ref={el} className="h-full min-h-[520px] w-full rounded-lg" aria-label="6 Şubat 2023 USGS ShakeMap H3 haritası" />;
+  return <div ref={el} className="h-full w-full" aria-label="6 Şubat 2023 USGS ShakeMap H3 haritası" />;
 }

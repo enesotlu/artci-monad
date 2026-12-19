@@ -17,12 +17,13 @@ type Props = {
 function style(h3: string, selected: string, st: CellState | undefined, nowSec: number): L.PathOptions {
   const frozen = st && st.freezeUntil > nowSec;
   const insured = st && st.policyCount > st.nextSettleIndex;
-  const fill = frozen ? "#ff3b30" : insured ? "#ffb020" : "#2ee6ff";
+  const fill = frozen ? "#ff4d4f" : insured ? "#ffb020" : "#4ee6ff";
   return {
-    color: h3 === selected ? "#ffffff" : frozen ? "#ff3b30" : "#2ee6ff",
-    weight: h3 === selected ? 4 : 1.5,
+    color: h3 === selected ? "#ffffff" : frozen ? "#ff4d4f" : insured ? "#ffb020" : "#4ee6ff",
+    weight: h3 === selected ? 3 : 1,
+    opacity: h3 === selected ? 1 : 0.7,
     fillColor: fill,
-    fillOpacity: frozen ? 0.55 : insured ? 0.4 : h3 === selected ? 0.25 : 0.08,
+    fillOpacity: frozen ? 0.5 : insured ? 0.38 : h3 === selected ? 0.22 : 0.06,
   };
 }
 
@@ -48,7 +49,7 @@ export default function KayseriMap({ selected, onSelect, cells, nowSec }: Props)
       pane: "shadowPane",
     }).addTo(m);
     for (const h3 of KAYSERI_CELLS) {
-      const p = L.polygon(cellToBoundary(h3) as [number, number][], { color: "#2ee6ff", weight: 1.5 })
+      const p = L.polygon(cellToBoundary(h3) as [number, number][], { color: "#4ee6ff", weight: 1 })
         .addTo(m)
         .on("click", () => onSelectRef.current(h3));
       p.bindTooltip(`${h3}${h3 === KAYSERI_CENTER_CELL ? " · Kayseri merkez" : ""}`, { sticky: true });
@@ -69,5 +70,5 @@ export default function KayseriMap({ selected, onSelect, cells, nowSec }: Props)
     }
   }, [selected, cells, nowSec]);
 
-  return <div ref={el} className="h-full min-h-[420px] w-full rounded-lg" aria-label="Kayseri H3 hücre haritası" />;
+  return <div ref={el} className="h-full w-full" aria-label="Kayseri H3 hücre haritası" />;
 }

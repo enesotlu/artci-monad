@@ -1,149 +1,163 @@
 "use client";
 
-import { ShieldCheck, Ban, Users, HeartHandshake, KeyRound, Landmark, Fingerprint, Gauge, Activity } from "lucide-react";
+import type { ReactNode } from "react";
+import { Check, ShieldCheck } from "lucide-react";
 import { BENCHMARK_ADDRESS, POOL_ADDRESS, POOL_V1_ADDRESS, addressUrl, sourcifyUrl } from "@/lib/config";
-import AuditLog from "./AuditLog";
 import type { PoolState } from "@/lib/types";
-import { Badge, Card, Ext, Metric } from "./ui";
+import AuditLog from "./AuditLog";
+import { Badge, Card, Ext, short } from "./ui";
 
-const mon = (s: string | undefined, d = 4) => (s === undefined ? "…" : Number(s).toFixed(d));
+const mon = (s: string | undefined, d = 3) => (s === undefined ? "…" : Number(s).toFixed(d));
 
 // From contracts/reports/forge-test-gas-report.txt (forge test -vvv --gas-report, v2, local run).
-const FORGE = { passed: 35, total: 35, settleN: 900, settleGas: 28_095_489 };
+const FORGE = { passed: 35, total: 35 };
 
 const LIMITS = [
-  "Testnet MON — gerçek para değil; stablecoin teminatı yol haritasında.",
-  "Oracle anahtarları demo anahtarlarıdır (2-of-3). AFAD / Kandilli / USGS imzalı resmi akış henüz yok.",
+  "Testnet MON ve demo 2-of-3 oracle anahtarları; resmi AFAD / Kandilli / USGS imzası yok.",
   "Kontratlar denetlenmedi (audit yok).",
-  "Baz riski: ödeme ölçülen MMI'ya göredir, kişisel hasara göre değil.",
-  "LP sermayesi için çekim fonksiyonu yok: %98 prim getirisi şimdilik muhasebe kaydıdır.",
-  "Kayseri M6.2 demo olayı simülasyondur; 6 Şubat verisi gerçek USGS ShakeMap'tir.",
-  "Kimlik hash'i KYC kurumunun beyanıdır: kontrat aynı kişinin farklı salt ile ikinci hash almasını engelleyemez; Sybil tavanı KYC kurumunun dürüstlüğüne dayanır.",
-  "v2 uyum katmanı settle maliyetini artırır (100 poliçe: 3,22M vs naif 2,39M gas); tek tx ~960 poliçe öder, daha büyük hücreler 2 batch'te ödenir.",
-  "6 Şubat replay ve MIP-8 benchmark sayıları v1 kontratına aittir; v2'de alım hâlâ naiften %31,8 ucuz (forge).",
-  "Demo kimlikleri kurgusaldır; demo salt'ı herkese açıktır. Gerçek TCKN asla kullanılmaz.",
-  "Demo API'si sunucu cüzdanıyla imzalar; yalnızca 19 Kayseri hücresine izin verir.",
-  "Monad eth_estimateGas, MON gönderen settle'da ödeme tutarıyla şişiyor (0,05 MON → 494k tahmin, 150k ile çalıştı); settle gas'ı faturalanan limittir.",
+  "Baz riski: ödeme ölçülen MMI'ya göre, kişisel hasara göre değil.",
+  "Sybil tavanı KYC kurumunun hash'ine güvenir; demo kimlikleri kurgusaldır.",
+  "v2 uyum kaydı ödemeyi pahalılaştırır (+%34,7); sekme 2 ölçümleri v1'e aittir.",
 ];
 
 const ROADMAP = [
-  { t: "STK / belediye havuzları", d: "Factory ile şehir ve fon başına izole, izinsiz risk havuzları; sponsorlu alımda %0 komisyon." },
-  { t: "Resmi oracle beslemesi", d: "Demo 2-of-3 imzacılardan AFAD, Kandilli ve USGS'nin kriptografik olarak imzaladığı akışa geçiş." },
-  { t: "Stablecoin & reasürans", d: "USDC / TRYB teminatlı havuzlar, LP pay tokenı ve kilit-farkında çekim; sel, don, kuraklık parametreleri." },
+  { t: "STK / belediye havuzları", d: "Şehir ve fon başına izole, izinsiz havuzlar." },
+  { t: "Resmi oracle beslemesi", d: "AFAD, Kandilli ve USGS imzalı MMI akışı." },
+  { t: "Stablecoin & reasürans", d: "USDC / TRYB teminat, LP payı ve çekim." },
+  { t: "Yeni parametreler", d: "Sel, don ve kuraklık için aynı motor." },
 ];
 
 export default function Reserve({ state }: { state: PoolState | null }) {
   const p = state?.pool;
-  const free = p ? Number(p.balanceMon) - Number(p.fallbackOwedMon) : 0;
-  const exposure = p ? Number(p.activeExposureMon) : 0;
-  const ratio = p?.coverageRatio ?? null;
+  const s = state?.solvency;
+  const util = s ? s.utilizationBps / 100 : 0;
   const fees = p ? Number(p.protocolFeesPendingMon) + Number(p.protocolFeesRealizedMon) : 0;
   const lp = p ? Number(p.lpYieldPendingMon) + Number(p.lpYieldRealizedMon) : 0;
 
+  const trust: { k: string; v: ReactNode }[] = [
+    { k: "Owner", v: <span className="font-semibold text-ok">NONE · immutable</span> },
+    { k: "Admin withdraw", v: <span className="font-semibold text-ok">yok</span> },
+    { k: "Oracle", v: "2-of-3 ECDSA çoğunluk" },
+    { k: "Sourcify", v: <Ext href={sourcifyUrl(POOL_ADDRESS)}>exact_match</Ext> },
+    { k: "Foundry", v: <span className="font-semibold">{FORGE.passed}/{FORGE.total} test geçti</span> },
+    { k: "Sponsorlu alım", v: <code className="font-mono text-xs">buyPolicyFor</code> },
+    { k: "Aile kurtarma", v: <code className="font-mono text-xs">claimByRecovery</code> },
+  ];
+
   return (
-    <div className="flex flex-col gap-4">
-      <div className="grid gap-3 md:grid-cols-4">
-        <Metric label="Havuz bakiyesi" value={mon(p?.balanceMon, 3)} unit="MON" sub={`LP sermayesi ${mon(p?.liquidityMon, 2)} MON`} />
-        <Metric label="Aktif maruziyet" value={mon(p?.activeExposureMon, 3)} unit="MON" tone="amber" sub={`${p?.trackedCells ?? "…"} izlenen hücre`} />
-        <Metric label="Protokol Geliri (%2)" value={p ? fees.toFixed(5) : "…"} unit="MON" tone="cyan" sub={`bekleyen ${mon(p?.protocolFeesPendingMon, 5)} · tahsil ${mon(p?.protocolFeesRealizedMon, 5)}`} />
-        <Metric label="LP Prim Getirisi (%98)" value={p ? lp.toFixed(4) : "…"} unit="MON" tone="ok" sub={`bekleyen ${mon(p?.lpYieldPendingMon)} · senkron ${mon(p?.lpYieldRealizedMon)}`} />
-      </div>
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card
+          title="Kasa & Solvency"
+          right={s && (s.guardActive ? <Badge tone="quake">guard aktif · satış durdu</Badge> : <Badge tone="ok">satış açık</Badge>)}
+        >
+          <div className="flex items-baseline gap-2">
+            <span className="text-5xl font-semibold tracking-tight">{mon(p?.balanceMon, 2)}</span>
+            <span className="text-base text-muted">MON</span>
+          </div>
+          <div className="mt-1 text-sm text-muted">canlı havuz bakiyesi</div>
 
-      <Card title="Solvency · serbest bakiye / aktif maruziyet" right={state && <Badge tone="cyan">blok #{state.blockNumber}</Badge>}>
-        <div className="flex items-end justify-between">
-          <div className={`font-mono text-5xl font-bold ${ratio === null || ratio >= 1 ? "text-ok" : "text-quake"}`}>
-            {ratio === null ? "∞" : `${ratio.toFixed(2)}x`}
+          <div className="mt-5">
+            <div className="mb-1.5 flex justify-between text-xs text-muted">
+              <span>Kullanım (maruziyet / serbest bakiye)</span>
+              <span className="text-white">%{util.toFixed(1)}</span>
+            </div>
+            <div className="relative h-2.5 overflow-hidden rounded-full bg-white/[0.06]">
+              <div
+                className={`h-full rounded-full ${s?.guardActive ? "bg-quake" : "bg-gradient-to-r from-ok/70 to-ok"}`}
+                style={{ width: `${Math.min(100, util)}%` }}
+              />
+              <div className="absolute inset-y-0 left-[85%] w-px bg-amber" title="Solvency Guard eşiği %85" />
+            </div>
+            <div className="mt-1 text-right text-[11px] text-amber">%85 guard eşiği</div>
           </div>
-          <div className="text-right text-sm text-muted">
-            serbest {free.toFixed(3)} MON · ayrılmış pull alacak {mon(p?.fallbackOwedMon)} MON
-          </div>
-        </div>
-        <div className="mt-3 h-5 w-full overflow-hidden rounded bg-panel-2">
-          <div
-            className={`h-5 ${ratio === null || ratio >= 1 ? "bg-ok" : "bg-quake"}`}
-            style={{ width: `${Math.min(100, ratio === null ? 100 : (exposure / Math.max(free, 1e-9)) * 100)}%` }}
-          />
-        </div>
-        <p className="mt-2 text-xs text-muted">
-          Bar: maruziyetin serbest bakiyeye oranı. Yetersizlikte ödemeler pro-rata ölçeklenir; kontrat asla bakiyeden fazlasını vaat etmez.
-        </p>
-      </Card>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Yönetişim · kontrattan doğrulanabilir">
-          <div className="flex flex-wrap gap-2">
-            <Badge tone="ok"><ShieldCheck className="h-3.5 w-3.5" /> Owner: NONE (Immutable)</Badge>
-            <Badge tone="quake"><Ban className="h-3.5 w-3.5" /> Admin Withdraw: DISABLED</Badge>
-            <Badge tone="cyan"><KeyRound className="h-3.5 w-3.5" /> Oracle Quorum: 2-of-3 ECDSA</Badge>
-            <Badge tone="amber"><Users className="h-3.5 w-3.5" /> Sponsored Onboarding (buyPolicyFor)</Badge>
-            <Badge tone="amber"><HeartHandshake className="h-3.5 w-3.5" /> Emergency Family Recovery (claimByRecovery)</Badge>
-            <Badge><Landmark className="h-3.5 w-3.5" /> Risk Tiers 8x / 5x / 3x</Badge>
-            <Badge tone="cyan"><Fingerprint className="h-3.5 w-3.5" /> KVKK identityHash · Sybil tavanı {state ? Number(state.identity.capMon) : "…"} MON</Badge>
-            <Badge tone={state?.solvency.guardActive ? "quake" : "ok"}><Gauge className="h-3.5 w-3.5" /> Solvency Guard %85 · {state ? `%${(state.solvency.utilizationBps / 100).toFixed(1)}` : "…"}</Badge>
-            <Badge tone="amber"><Activity className="h-3.5 w-3.5" /> Omori artçı fiyatlaması 2x · {state ? Math.round(state.aftershockWindowSec / 3600) : "…"} sa</Badge>
-          </div>
-          <ul className="mt-4 flex flex-col gap-1.5 text-sm text-muted">
-            <li>· Kontratta owner, pause, sweep, upgrade, adminWithdraw yok; receive() yok.</li>
-            <li>· %2 ücret yalnızca değişmez alıcı adrese gider; ana kasaya erişim yolu yoktur.</li>
-            <li>· Belediye / STK / fintech, cüzdanı olmayan vatandaş adına poliçe açar (%0 komisyon).</li>
-            <li>· Telefon enkazda kalırsa, yedek aile adresi 24 saat sonra ödemeyi kurtarır.</li>
-            <li>· Maruziyet serbest bakiyenin %85&apos;ini aşarsa yeni satış durur; likidite eklemek her zaman açıktır.</li>
-            <li>· Her ödeme PayoutAuditReceipt ile alıcı, kimlik hash&apos;i, sponsor, MMI ve tutarı kaydeder.</li>
-          </ul>
+          <dl className="mt-3 grid grid-cols-3 gap-3 border-t border-white/[0.06] pt-4 text-sm">
+            <div>
+              <dt className="text-xs text-muted">LP likidite</dt>
+              <dd className="mt-0.5 font-semibold">{mon(p?.liquidityMon, 2)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Aktif maruziyet</dt>
+              <dd className="mt-0.5 font-semibold text-amber">{mon(p?.activeExposureMon)}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-muted">Bekleyen pull</dt>
+              <dd className="mt-0.5 font-semibold">{mon(p?.fallbackOwedMon)}</dd>
+            </div>
+          </dl>
         </Card>
 
-        <Card title="Doğrulanmış kontratlar · Monad Testnet 10143">
-          <ul className="flex flex-col gap-3 text-sm">
+        <Card title="Ekonomi Modeli">
+          <div className="flex flex-col divide-y divide-white/[0.06]">
             {[
-              { n: "ArtciPool v2 (canlı)", a: POOL_ADDRESS },
-              { n: "ArtciPool v1 (benchmark referansı)", a: POOL_V1_ADDRESS },
-              { n: "ArtciNaiveBenchmark", a: BENCHMARK_ADDRESS },
-            ].map((c) => (
-              <li key={c.n} className="rounded-lg border border-line bg-panel-2 p-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold">{c.n}</span>
-                  <Badge tone="ok">Sourcify exact_match</Badge>
-                </div>
-                <div className="mt-1 break-all font-mono text-xs">{c.a}</div>
-                <div className="mt-2 flex gap-4 text-xs">
-                  <Ext href={addressUrl(c.a)}>MonadVision</Ext>
-                  <Ext href={sourcifyUrl(c.a)}>Sourcify kaydı</Ext>
-                </div>
+              { v: "%98", l: "LP prim getirisi", sub: `birikmiş ${lp.toFixed(4)} MON`, c: "text-ok" },
+              { v: "%2", l: "Protokol geliri", sub: `birikmiş ${fees.toFixed(5)} MON · değişmez alıcı`, c: "text-cyan" },
+              { v: "%0", l: "STK / belediye komisyonu", sub: "buyPolicyFor ile sponsorlu alım", c: "text-violet" },
+            ].map((x) => (
+              <div key={x.l} className="flex items-center gap-4 py-3 first:pt-0 last:pb-0">
+                <span className={`w-24 shrink-0 text-4xl font-semibold tracking-tight ${x.c}`}>{x.v}</span>
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{x.l}</span>
+                  <span className="block text-xs text-muted">{x.sub}</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Güven & Doğrulama" right={<ShieldCheck className="h-4 w-4 text-ok" />}>
+          <ul className="flex flex-col divide-y divide-white/[0.06] text-sm">
+            {trust.map((t) => (
+              <li key={t.k} className="flex items-center justify-between gap-3 py-2 first:pt-0">
+                <span className="flex items-center gap-2 text-white/75">
+                  <Check className="h-3.5 w-3.5 text-ok" /> {t.k}
+                </span>
+                <span className="text-right">{t.v}</span>
               </li>
             ))}
           </ul>
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <Metric label="forge test" value={`${FORGE.passed}/${FORGE.total}`} tone="ok" sub="uyum, Sybil, solvency ve Omori testleri dahil" />
-            <Metric label={`${FORGE.settleN} poliçe tek tx`} value={`${(FORGE.settleGas / 1e6).toFixed(1)}M`} unit="gas" sub="< 30M · forge --isolate; Monad'da ölçülmedi" />
+          <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 border-t border-white/[0.06] pt-3 text-xs text-muted">
+            <span>
+              v2 <Ext href={addressUrl(POOL_ADDRESS)}>{short(POOL_ADDRESS, 4)}</Ext>
+            </span>
+            <span>
+              v1 <Ext href={addressUrl(POOL_V1_ADDRESS)}>{short(POOL_V1_ADDRESS, 4)}</Ext>
+            </span>
+            <span>
+              naive <Ext href={addressUrl(BENCHMARK_ADDRESS)}>{short(BENCHMARK_ADDRESS, 4)}</Ext>
+            </span>
           </div>
         </Card>
       </div>
 
-      <AuditLog receiptCount={state?.audit.receipts} />
+      <AuditLog receiptCount={state?.audit.receipts} citizens={state?.identity.citizens} />
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <Card title="Geleceğe dönük yol haritası">
-          <ol className="flex flex-col gap-3">
-            {ROADMAP.map((r, i) => (
-              <li key={r.t} className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan/15 font-mono font-bold text-cyan">{i + 1}</span>
-                <div>
-                  <div className="font-semibold">{r.t}</div>
-                  <div className="text-sm text-muted">{r.d}</div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </Card>
-        <Card title="Dürüst sınırlar" className="border-amber/50">
-          <ul className="flex flex-col gap-1.5 text-sm">
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card title="Dürüst Sınırlar">
+          <ul className="flex flex-col gap-2.5 text-sm text-white/85">
             {LIMITS.map((l) => (
-              <li key={l} className="flex gap-2">
-                <span className="text-amber">▲</span>
+              <li key={l} className="flex gap-2.5">
+                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber" />
                 <span>{l}</span>
               </li>
             ))}
           </ul>
+        </Card>
+        <Card title="Yol Haritası">
+          <ol className="grid gap-3 sm:grid-cols-2">
+            {ROADMAP.map((r, i) => (
+              <li key={r.t} className="flex gap-3">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-violet/15 text-xs font-semibold text-violet">
+                  {i + 1}
+                </span>
+                <span>
+                  <span className="block text-sm font-medium">{r.t}</span>
+                  <span className="block text-xs text-muted">{r.d}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
         </Card>
       </div>
     </div>

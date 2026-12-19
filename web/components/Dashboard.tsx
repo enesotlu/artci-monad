@@ -1,16 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity } from "lucide-react";
 import type { PoolState } from "@/lib/types";
 import LiveKayseri from "./LiveKayseri";
 import Feb6Replay from "./Feb6Replay";
 import Reserve from "./Reserve";
 
 const TABS = [
-  { key: "live", label: "1 · Canlı Kayseri", sub: "300ms front-run kilidi & ödeme" },
-  { key: "feb6", label: "2 · 6 Şubat Replay & MIP-8", sub: "gerçek USGS + 91 testnet tx" },
-  { key: "reserve", label: "3 · Şeffaf Rezerv & Gelecek", sub: "ownerless · MASAK denetim defteri · sınırlar" },
+  { key: "live", label: "1. Canlı Kayseri" },
+  { key: "feb6", label: "2. 6 Şubat & MIP-8" },
+  { key: "reserve", label: "3. Kasa & Denetim" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["key"];
@@ -48,42 +47,45 @@ export default function Dashboard() {
   }, [refresh]);
 
   return (
-    <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-5 md:px-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-4xl font-black tracking-tight md:text-5xl">
+    <div className="mx-auto flex w-full max-w-[1520px] flex-col gap-5 px-5 py-5 md:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1">
+          <h1 className="text-[28px] font-black leading-none tracking-tight">
             ARTÇI<span className="text-quake">.</span>
           </h1>
-          <p className="mt-1 text-lg font-semibold md:text-xl">
-            DASK evinizi öder. <span className="text-quake">ARTÇI ilk 72 saatinizi öder.</span>
+          <p className="text-[15px] text-white/70">
+            DASK evinizi öder. <span className="font-semibold text-white">ARTÇI ilk 72 saatinizi öder.</span>
           </p>
-          <p className="text-sm text-muted">Sahipsiz parametrik deprem acil nakit protokolü · ölçülen sarsıntıya (MMI) göre aynı blokta ödeme</p>
         </div>
-        <div className="flex items-center gap-2 rounded-lg border border-line bg-panel px-3 py-2 font-mono text-sm">
-          <Activity className={`h-4 w-4 ${state ? "artci-pulse text-ok" : "text-muted"}`} />
+        <div className="flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-[13px] tabular-nums">
+          <span className={`h-2 w-2 rounded-full ${state ? "artci-pulse bg-ok shadow-[0_0_10px_var(--color-ok)]" : err ? "bg-quake" : "bg-muted"}`} />
           {state ? (
-            <span>
-              Monad Testnet · 10143 · blok <b>#{state.blockNumber}</b>
+            <span className="text-white/85">
+              Monad Testnet · {state.avgBlockTimeMs} ms · <span className="font-mono">#{state.blockNumber}</span>
             </span>
           ) : (
-            <span className="text-muted">{err ? `RPC hatası: ${err.slice(0, 60)}` : "zincire bağlanıyor…"}</span>
+            <span className="text-muted">{err ? `RPC hatası: ${err.slice(0, 48)}` : "zincire bağlanıyor…"}</span>
           )}
         </div>
       </header>
 
-      <nav className="grid grid-cols-1 gap-2 md:grid-cols-3" role="tablist">
+      <nav
+        role="tablist"
+        className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-xl border border-white/10 bg-white/[0.03] p-1"
+      >
         {TABS.map((t) => (
           <button
             key={t.key}
             role="tab"
             aria-selected={tab === t.key}
             onClick={() => setTab(t.key)}
-            className={`rounded-xl border-2 px-4 py-3 text-left transition ${
-              tab === t.key ? "border-white bg-panel-2" : "border-line bg-panel hover:border-muted"
+            className={`whitespace-nowrap rounded-lg px-4 py-1.5 text-sm font-medium transition ${
+              tab === t.key
+                ? "bg-white/[0.1] text-white shadow-[0_1px_0_rgb(255_255_255/0.08)_inset]"
+                : "text-muted hover:text-white"
             }`}
           >
-            <div className="text-lg font-bold">{t.label}</div>
-            <div className="text-xs text-muted">{t.sub}</div>
+            {t.label}
           </button>
         ))}
       </nav>
